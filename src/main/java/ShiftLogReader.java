@@ -1,8 +1,6 @@
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.util.Map;
-import java.util.Set;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.stream.Stream;
 
@@ -15,24 +13,24 @@ class ShiftLogReader {
 
     ProductionTally read(Path logFile) throws IOException {
         try (Stream<String> logLines = openLog(logFile)) {
-            return logLines.map(this::tallyLogLine)
+            return logLines.map(this::parseRun)
+                    .map(ProductionRun::toTally)
                     .reduce(ProductionTally.EMPTY_TALLY, ProductionTally::addTally);
         }
     }
 
-    private ProductionTally tallyLogLine(String logLine) {
+    private ProductionRun parseRun(String logLine) {
         String[] columns = logLine.split(",");
         String productionLine = columns[0];
         String runId = columns[1];
         String runType = columns[2];
         long cases = Long.parseLong(columns[3]);
-        if (runType.equals("STANDARD")) {
-            return new ProductionTally(Map.of(productionLine, cases), 0, Set.of());
-        } else if (runType.equals("QUALITY_HOLD")) {
-            String note = "Held: " + cases + " cases on " + productionLine + ", run " + runId;
-            return new ProductionTally(Map.of(), cases, Set.of(note));
-        }
-        return ProductionTally.EMPTY_TALLY;
+        return switch (runType) {
+            case "STANDARD" -> new StandardRun(productionLine, cases);
+            case "QUALITY_HOLD" -> new QualityHoldRun(productionLine, runId, cases);
+            default -> throw new IllegalArgumentException(
+                    "Unknown run type " + runType + " in line: " + logLine);
+        };
     }
 
     private static Stream<String> openLog(Path logFile) throws IOException {
