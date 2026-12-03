@@ -1,0 +1,25 @@
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.Map;
+import java.util.Set;
+
+/** The cases counted from one shift log, or from a whole night of them. */
+record ProductionTally(Map<String, Long> shippableCasesByProductionLine, long heldCases,
+                       Set<String> heldRunNotes) {
+
+    static final ProductionTally EMPTY_TALLY = new ProductionTally(Map.of(), 0, Set.of());
+
+    ProductionTally {
+        shippableCasesByProductionLine = Map.copyOf(shippableCasesByProductionLine);
+        heldRunNotes = Set.copyOf(heldRunNotes);
+    }
+
+    ProductionTally addTally(ProductionTally other) {
+        Map<String, Long> mergedCases = new HashMap<>(shippableCasesByProductionLine);
+        other.shippableCasesByProductionLine.forEach(
+                (productionLine, cases) -> mergedCases.merge(productionLine, cases, Long::sum));
+        Set<String> mergedNotes = new HashSet<>(heldRunNotes);
+        mergedNotes.addAll(other.heldRunNotes);
+        return new ProductionTally(mergedCases, heldCases + other.heldCases, mergedNotes);
+    }
+}
