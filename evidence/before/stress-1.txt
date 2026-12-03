@@ -1,0 +1,12 @@
+run 0: grand 660261 (expected 822257), held cases 67083 (expected 73815), held-run notes 650 (expected 740), a worker thread crashed
+run 1: grand 689580 (expected 822257), held cases 67519 (expected 73815), held-run notes 573 (expected 740), a worker thread crashed
+run 2: grand 786515 (expected 822257), held cases 73815 (expected 73815), held-run notes 629 (expected 740)
+run 3: grand 722062 (expected 822257), held cases 73763 (expected 73815), held-run notes 601 (expected 740)
+run 4: grand 747279 (expected 822257), held cases 73657 (expected 73815), held-run notes 589 (expected 740)
+run 5: grand 791566 (expected 822257), held cases 73732 (expected 73815), held-run notes 678 (expected 740)
+run 6: grand 571926 (expected 822257), held cases 72972 (expected 73815), held-run notes 323 (expected 740), a worker thread crashed
+run 7: grand 774020 (expected 822257), held cases 73815 (expected 73815), held-run notes 586 (expected 740)
+run 8: grand 699543 (expected 822257), held cases 64481 (expected 73815), held-run notes 551 (expected 740), a worker thread crashed
+run 9: grand 620159 (expected 822257), held cases 73815 (expected 73815), held-run notes 633 (expected 740)
+--- 200 runs on 16 threads: 200 wrong, 45 with a crashed worker, 0 correct
+--- log readers opened: 30000, closed: 0
