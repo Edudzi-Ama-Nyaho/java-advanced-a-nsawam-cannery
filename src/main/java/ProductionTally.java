@@ -5,7 +5,7 @@ import java.util.Set;
 
 /** The cases counted from one shift log, or from a whole night of them. */
 record ProductionTally(Map<String, Long> shippableCasesByProductionLine, long heldCases,
-                       Set<String> heldRunNotes) {
+        Set<String> heldRunNotes) {
 
     static final ProductionTally EMPTY_TALLY = new ProductionTally(Map.of(), 0, Set.of());
 
