@@ -3,6 +3,7 @@ import java.nio.file.*;
 import java.util.*;
 import java.util.concurrent.*;
 import java.util.concurrent.atomic.AtomicInteger;
+import java.util.stream.Stream;
 
 // Nsawam Cannery: nightly production tally.
 // Reads the day's shift logs, one file per production line per shift, and totals
@@ -36,10 +37,8 @@ public class BatchTally {
 
     // Read one log file and add its records to the shared tallies.
     void processFile(Path f) {
-        try {
-            BufferedReader r = openLog(f);
-            String line;
-            while ((line = r.readLine()) != null) {
+        try (Stream<String> lines = openLog(f)) {
+            lines.forEach(line -> {
                 String[] p = line.split(",");
                 String key = p[0];
                 String id = p[1];
@@ -51,7 +50,7 @@ public class BatchTally {
                     heldCases = heldCases + value;
                     addWarning("Held: " + value + " cases on " + key + ", run " + id);
                 }
-            }
+            });
         } catch (IOException e) {
             System.out.println("could not read " + f + ": " + e.getMessage());
         }
@@ -84,14 +83,9 @@ public class BatchTally {
         System.out.println("Grand shippable total: " + grand);
     }
 
-    static BufferedReader openLog(Path f) throws IOException {
+    static Stream<String> openLog(Path f) throws IOException {
         READERS_OPENED.incrementAndGet();
-        return new BufferedReader(new FileReader(f.toFile())) {
-            @Override public void close() throws IOException {
-                READERS_CLOSED.incrementAndGet();
-                super.close();
-            }
-        };
+        return Files.lines(f).onClose(READERS_CLOSED::incrementAndGet);
     }
 
     static List<Path> listData() throws IOException {
