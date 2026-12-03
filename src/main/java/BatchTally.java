@@ -12,10 +12,6 @@ import java.util.Map;
 import java.util.Random;
 import java.util.Set;
 import java.util.TreeMap;
-import java.util.concurrent.ExecutorService;
-import java.util.concurrent.Executors;
-import java.util.concurrent.Future;
-import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicInteger;
 
 // Nsawam Cannery: nightly production tally.
@@ -36,34 +32,22 @@ public class BatchTally {
 
     public static void main(String[] args) throws Exception {
         String cmd = args.length > 0 ? args[0] : "run";
-        switch (cmd) {
-            case "generate" -> generate();
-            case "stress" -> stress(args.length > 1 ? Integer.parseInt(args[1]) : 200,
-                    args.length > 2 ? Integer.parseInt(args[2]) : 16);
-            default -> new BatchTally().runOnce();
+        try {
+            switch (cmd) {
+                case "generate" -> generate();
+                case "stress" -> stress(args.length > 1 ? Integer.parseInt(args[1]) : 200,
+                        args.length > 2 ? Integer.parseInt(args[2]) : 16);
+                default -> new BatchTally().runOnce();
+            }
+        } catch (TallyFailedException e) {
+            System.err.println(e.getMessage() + ": " + e.getCause());
+            System.exit(1);
         }
     }
 
     long tally(int threads) throws Exception {
-        ShiftLogReader reader = new ShiftLogReader();
-        ExecutorService pool = Executors.newFixedThreadPool(threads);
-        List<Future<ProductionTally>> fileTallies = new ArrayList<>();
-        for (Path logFile : listData()) {
-            fileTallies.add(pool.submit(() -> {
-                try {
-                    return reader.read(logFile);
-                } catch (IOException e) {
-                    System.out.println("could not read " + logFile + ": " + e.getMessage());
-                    return ProductionTally.EMPTY_TALLY;
-                }
-            }));
-        }
-        pool.shutdown();
-        pool.awaitTermination(1, TimeUnit.MINUTES);
-        ProductionTally nightTally = ProductionTally.EMPTY_TALLY;
-        for (Future<ProductionTally> fileTally : fileTallies) {
-            nightTally = nightTally.addTally(fileTally.get());
-        }
+        NightlyTally nightlyTally = new NightlyTally(threads, new ShiftLogReader());
+        ProductionTally nightTally = nightlyTally.tallyAll(listData());
         totals.clear();
         totals.putAll(nightTally.shippableCasesByProductionLine());
         heldCases = nightTally.heldCases();
