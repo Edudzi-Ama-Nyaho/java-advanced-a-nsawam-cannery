@@ -1,0 +1,4 @@
+ReworkRun.java:1: error: ReworkRun is not abstract and does not override abstract method toTally() in ProductionRun
+record ReworkRun(String productionLine, long cases) implements ProductionRun {}
+^
+1 error
