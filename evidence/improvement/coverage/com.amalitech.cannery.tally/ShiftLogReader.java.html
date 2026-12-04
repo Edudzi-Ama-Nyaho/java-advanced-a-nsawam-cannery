@@ -1,0 +1,93 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>ShiftLogReader.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">nsawam-cannery</a> &gt; <a href="index.source.html" class="el_package">com.amalitech.cannery.tally</a> &gt; <span class="el_source">ShiftLogReader.java</span></div><h1>ShiftLogReader.java</h1><pre class="source lang-java linenums">package com.amalitech.cannery.tally;
+
+import com.amalitech.cannery.run.ProductionRun;
+import com.amalitech.cannery.run.ProductionTally;
+import com.amalitech.cannery.run.QualityHoldRun;
+import com.amalitech.cannery.run.StandardRun;
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.Iterator;
+import java.util.concurrent.atomic.AtomicInteger;
+import java.util.stream.Stream;
+
+/** Turns one shift log file into the tally of its production runs, refusing malformed lines. */
+<span class="fc" id="L15">public class ShiftLogReader {</span>
+
+    private static final int COLUMNS_PER_LINE = 4;
+
+    // Counts every log opened and closed. The stress mode reports them.
+<span class="fc" id="L20">    public static final AtomicInteger logsOpened = new AtomicInteger();</span>
+<span class="fc" id="L21">    public static final AtomicInteger logsClosed = new AtomicInteger();</span>
+
+    ProductionTally read(Path logFile) throws IOException {
+<span class="fc" id="L24">        try (Stream&lt;String&gt; logLines = openLog(logFile)) {</span>
+<span class="fc" id="L25">            ProductionTally fileTally = ProductionTally.EMPTY_TALLY;</span>
+<span class="fc" id="L26">            Iterator&lt;String&gt; lines = logLines.iterator();</span>
+<span class="fc" id="L27">            int lineNumber = 0;</span>
+<span class="fc bfc" id="L28" title="All 2 branches covered.">            while (lines.hasNext()) {</span>
+<span class="fc" id="L29">                lineNumber++;</span>
+<span class="fc" id="L30">                ProductionRun run = parseRun(new LogLine(lineNumber, lines.next()));</span>
+<span class="fc" id="L31">                fileTally = fileTally.addTally(run.toTally());</span>
+<span class="fc" id="L32">            }</span>
+<span class="fc" id="L33">            return fileTally;</span>
+        }
+    }
+
+    private ProductionRun parseRun(LogLine logLine) {
+<span class="fc" id="L38">        String[] columns = splitColumns(logLine);</span>
+<span class="fc" id="L39">        String productionLine = columns[0];</span>
+<span class="fc" id="L40">        String runId = columns[1];</span>
+<span class="fc" id="L41">        String runType = columns[2];</span>
+<span class="fc bfc" id="L42" title="All 4 branches covered.">        if (productionLine.isBlank() || runId.isBlank()) {</span>
+<span class="fc" id="L43">            throw logLine.refuse(&quot;production line and run id must not be blank&quot;);</span>
+        }
+<span class="fc" id="L45">        long cases = parseCases(columns[3], logLine);</span>
+<span class="fc bfc" id="L46" title="All 3 branches covered.">        return switch (runType) {</span>
+<span class="fc" id="L47">            case &quot;STANDARD&quot; -&gt; new StandardRun(productionLine, cases);</span>
+<span class="fc" id="L48">            case &quot;QUALITY_HOLD&quot; -&gt; new QualityHoldRun(productionLine, runId, cases);</span>
+<span class="fc" id="L49">            default -&gt; throw logLine.refuse(&quot;unknown run type &quot; + runType);</span>
+        };
+    }
+
+    private String[] splitColumns(LogLine logLine) {
+<span class="fc" id="L54">        String[] columns = logLine.text().split(&quot;,&quot;, -1);</span>
+<span class="fc bfc" id="L55" title="All 2 branches covered.">        if (columns.length != COLUMNS_PER_LINE) {</span>
+<span class="fc" id="L56">            throw logLine.refuse(&quot;expected &quot; + COLUMNS_PER_LINE</span>
+                    + &quot; comma-separated columns, found &quot; + columns.length);
+        }
+<span class="fc" id="L59">        return columns;</span>
+    }
+
+    private long parseCases(String casesColumn, LogLine logLine) {
+        long cases;
+        try {
+<span class="fc" id="L65">            cases = Long.parseLong(casesColumn);</span>
+<span class="fc" id="L66">        } catch (NumberFormatException e) {</span>
+<span class="fc" id="L67">            throw logLine.refuse(&quot;cases is not a whole number&quot;, e);</span>
+<span class="fc" id="L68">        }</span>
+<span class="fc bfc" id="L69" title="All 2 branches covered.">        if (cases &lt;= 0) {</span>
+<span class="fc" id="L70">            throw logLine.refuse(&quot;cases must be more than zero&quot;);</span>
+        }
+<span class="fc" id="L72">        return cases;</span>
+    }
+
+    private static Stream&lt;String&gt; openLog(Path logFile) throws IOException {
+<span class="fc" id="L76">        logsOpened.incrementAndGet();</span>
+<span class="fc" id="L77">        return Files.lines(logFile).onClose(logsClosed::incrementAndGet);</span>
+    }
+
+    /** One line of a shift log and its position, so a refusal can say exactly where it is. */
+<span class="fc" id="L81">    private record LogLine(int number, String text) {</span>
+
+        IllegalArgumentException refuse(String problem) {
+<span class="fc" id="L84">            return new IllegalArgumentException(&quot;line &quot; + number + &quot;: &quot; + problem + &quot;: &quot; + text);</span>
+        }
+
+        IllegalArgumentException refuse(String problem, Throwable cause) {
+<span class="fc" id="L88">            return new IllegalArgumentException(</span>
+                    &quot;line &quot; + number + &quot;: &quot; + problem + &quot;: &quot; + text, cause);
+        }
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.14.202510111229</span></div></body></html>

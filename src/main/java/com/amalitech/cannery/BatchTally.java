@@ -1,7 +1,23 @@
-import java.io.*;
-import java.nio.file.*;
-import java.util.*;
-import java.util.concurrent.*;
+package com.amalitech.cannery;
+
+import com.amalitech.cannery.run.ProductionTally;
+import com.amalitech.cannery.tally.NightlyTally;
+import com.amalitech.cannery.tally.ShiftLogReader;
+import com.amalitech.cannery.tally.TallyFailedException;
+import java.io.IOException;
+import java.nio.file.DirectoryStream;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.nio.file.Paths;
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Map;
+import java.util.Random;
+import java.util.Set;
+import java.util.TreeMap;
 import java.util.concurrent.atomic.AtomicInteger;
 
 // Nsawam Cannery: nightly production tally.
@@ -15,64 +31,41 @@ public class BatchTally {
     static final int RECORDS_PER_FILE = 60;
     static final Path DATA = Paths.get("data");
 
-    // Shared tallies. These are final, so they are safe to share... right?
-    final Map<String, Long> totals = new HashMap<>();   // shippable cases per production line
-    long heldCases = 0;                                   // quality-hold cases, counted apart
-    final List<String> warnings = new ArrayList<>();     // one note per held run, for the morning shift
-
-    // Counts every log reader opened and closed. The stress mode reports them.
-    static final AtomicInteger READERS_OPENED = new AtomicInteger();
-    static final AtomicInteger READERS_CLOSED = new AtomicInteger();
+    // The night's result, written only by tally() on the main thread; the stress mode reads them.
+    final Map<String, Long> totals = new HashMap<>(); // shippable cases per production line
+    long heldCases = 0; // quality-hold cases, counted apart
+    final List<String> warnings = new ArrayList<>(); // one note per held run, for the morning shift
 
     public static void main(String[] args) throws Exception {
         String cmd = args.length > 0 ? args[0] : "run";
-        switch (cmd) {
-            case "generate" -> generate();
-            case "stress" -> stress(args.length > 1 ? Integer.parseInt(args[1]) : 200,
-                                    args.length > 2 ? Integer.parseInt(args[2]) : 16);
-            default -> new BatchTally().runOnce();
-        }
-    }
-
-    // Read one log file and add its records to the shared tallies.
-    void processFile(Path f) {
         try {
-            BufferedReader r = openLog(f);
-            String line;
-            while ((line = r.readLine()) != null) {
-                String[] p = line.split(",");
-                String key = p[0];
-                String id = p[1];
-                String type = p[2];
-                long value = Long.parseLong(p[3]);
-                if (type.equals("STANDARD")) {
-                    totals.put(key, totals.getOrDefault(key, 0L) + value);
-                } else if (type.equals("QUALITY_HOLD")) {
-                    heldCases = heldCases + value;
-                    addWarning("Held: " + value + " cases on " + key + ", run " + id);
-                }
+            switch (cmd) {
+                case "generate" -> generate();
+                case "stress" -> stress(args.length > 1 ? Integer.parseInt(args[1]) : 200,
+                        args.length > 2 ? Integer.parseInt(args[2]) : 16);
+                default -> new BatchTally().runOnce();
             }
-        } catch (IOException e) {
-            System.out.println("could not read " + f + ": " + e.getMessage());
+        } catch (TallyFailedException e) {
+            System.err.println(e.getMessage() + ": " + e.getCause());
+            System.exit(1);
+        } catch (ArithmeticException e) {
+            System.err.println("Grand shippable total too large to add: " + e);
+            System.exit(1);
         }
-    }
-
-    void addWarning(String msg) {
-        boolean seen = false;
-        for (String w : warnings) {
-            if (w.equals(msg)) { seen = true; break; }
-        }
-        if (!seen) warnings.add(msg);
     }
 
     long tally(int threads) throws Exception {
-        totals.clear(); heldCases = 0; warnings.clear();
-        ExecutorService pool = Executors.newFixedThreadPool(threads);
-        for (Path f : listData()) pool.execute(() -> processFile(f));
-        pool.shutdown();
-        pool.awaitTermination(1, TimeUnit.MINUTES);
+        NightlyTally nightlyTally = new NightlyTally(threads, new ShiftLogReader());
+        ProductionTally nightTally = nightlyTally.tallyAll(listData());
+        totals.clear();
+        totals.putAll(nightTally.shippableCasesByProductionLine());
+        heldCases = nightTally.heldCases();
+        warnings.clear();
+        warnings.addAll(nightTally.heldRunNotes());
         long grand = 0;
-        for (long v : totals.values()) grand += v;
+        for (long v : totals.values()) {
+            grand = Math.addExact(grand, v);
+        }
         return grand;
     }
 
@@ -82,16 +75,6 @@ public class BatchTally {
         new TreeMap<>(totals).forEach((k, v) -> System.out.println("  " + k + ": " + v));
         System.out.println("Held cases: " + heldCases + " (" + warnings.size() + " held runs)");
         System.out.println("Grand shippable total: " + grand);
-    }
-
-    static BufferedReader openLog(Path f) throws IOException {
-        READERS_OPENED.incrementAndGet();
-        return new BufferedReader(new FileReader(f.toFile())) {
-            @Override public void close() throws IOException {
-                READERS_CLOSED.incrementAndGet();
-                super.close();
-            }
-        };
     }
 
     static List<Path> listData() throws IOException {
@@ -143,8 +126,8 @@ public class BatchTally {
         int expWarnings = Integer.parseInt(e[2]);
         AtomicInteger crashedWorkers = new AtomicInteger();
         Thread.setDefaultUncaughtExceptionHandler((t, ex) -> crashedWorkers.incrementAndGet());
-        READERS_OPENED.set(0);
-        READERS_CLOSED.set(0);
+        ShiftLogReader.logsOpened.set(0);
+        ShiftLogReader.logsClosed.set(0);
         int wrong = 0, crashedRuns = 0, shown = 0;
         for (int i = 0; i < runs; i++) {
             int before = crashedWorkers.get();
@@ -162,6 +145,7 @@ public class BatchTally {
         }
         System.out.println("--- " + runs + " runs on " + threads + " threads: " + wrong + " wrong, "
                 + crashedRuns + " with a crashed worker, " + (runs - wrong) + " correct");
-        System.out.println("--- log readers opened: " + READERS_OPENED.get() + ", closed: " + READERS_CLOSED.get());
+        System.out.println("--- log readers opened: " + ShiftLogReader.logsOpened.get()
+                + ", closed: " + ShiftLogReader.logsClosed.get());
     }
 }

@@ -1,0 +1,1 @@
+Could not tally shift log data\LINE_Z_shift99.log: java.lang.IllegalArgumentException: Unknown run type REWORK in line: LINE_Z,LINE_Z-S99-1,REWORK,30

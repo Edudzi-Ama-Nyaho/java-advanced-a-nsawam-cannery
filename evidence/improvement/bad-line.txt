@@ -1,0 +1,1 @@
+Could not tally shift log data\LINE_Z_shift99.log: java.lang.IllegalArgumentException: line 2: cases must be more than zero: LINE_Z,LINE_Z-S99-2,STANDARD,-5

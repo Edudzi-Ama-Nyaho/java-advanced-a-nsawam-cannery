@@ -1,0 +1,1 @@
+Could not tally shift log data\LINE_Z_shift99.log: java.nio.file.AccessDeniedException: data\LINE_Z_shift99.log
