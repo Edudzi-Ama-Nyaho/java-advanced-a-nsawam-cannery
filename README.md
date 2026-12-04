@@ -135,7 +135,7 @@ their own rule; failures are unchecked and caught once in `main`.
 
 Known limits: the printed report is not checked by the compiler for new totals; the run type word is
 checked when the program runs, not when it compiles; the stress and generate modes keep the
-starter's names; there is no business limit on cases per run because the brief gives none, only the
-largest `long`, past which the run stops with exit 1; the fixed job takes about 20 ms longer per
-night than the original, because it builds small immutable objects instead of sharing (it is not
-serialised).
+starter's names, literal numbers and long lines; there is no business limit on cases per run because
+the brief gives none, only the largest `long`, past which the run stops with exit 1; timing on the
+test laptop varies too much to claim a speed change either way (`evidence/timing/`), and the fixes
+add no locks, so the job is not serialised.
