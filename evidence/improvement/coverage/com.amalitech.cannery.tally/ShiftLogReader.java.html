@@ -16,76 +16,89 @@ import java.util.stream.Stream;
 
     private static final int COLUMNS_PER_LINE = 4;
 
-    // Counts every log opened and closed. The stress mode reports them.
-<span class="fc" id="L20">    public static final AtomicInteger logsOpened = new AtomicInteger();</span>
-<span class="fc" id="L21">    public static final AtomicInteger logsClosed = new AtomicInteger();</span>
+    // Counts every log opened and closed, so the stress mode can show that none is left open.
+<span class="fc" id="L20">    private static final AtomicInteger logsOpened = new AtomicInteger();</span>
+<span class="fc" id="L21">    private static final AtomicInteger logsClosed = new AtomicInteger();</span>
+
+    public static int logsOpened() {
+<span class="fc" id="L24">        return logsOpened.get();</span>
+    }
+
+    public static int logsClosed() {
+<span class="fc" id="L28">        return logsClosed.get();</span>
+    }
+
+    public static void resetLogCounts() {
+<span class="fc" id="L32">        logsOpened.set(0);</span>
+<span class="fc" id="L33">        logsClosed.set(0);</span>
+<span class="fc" id="L34">    }</span>
 
     ProductionTally read(Path logFile) throws IOException {
-<span class="fc" id="L24">        try (Stream&lt;String&gt; logLines = openLog(logFile)) {</span>
-<span class="fc" id="L25">            ProductionTally fileTally = ProductionTally.EMPTY_TALLY;</span>
-<span class="fc" id="L26">            Iterator&lt;String&gt; lines = logLines.iterator();</span>
-<span class="fc" id="L27">            int lineNumber = 0;</span>
-<span class="fc bfc" id="L28" title="All 2 branches covered.">            while (lines.hasNext()) {</span>
-<span class="fc" id="L29">                lineNumber++;</span>
-<span class="fc" id="L30">                ProductionRun run = parseRun(new LogLine(lineNumber, lines.next()));</span>
-<span class="fc" id="L31">                fileTally = fileTally.addTally(run.toTally());</span>
-<span class="fc" id="L32">            }</span>
-<span class="fc" id="L33">            return fileTally;</span>
+<span class="fc" id="L37">        try (Stream&lt;String&gt; logLines = openLog(logFile)) {</span>
+<span class="fc" id="L38">            ProductionTally fileTally = ProductionTally.EMPTY_TALLY;</span>
+<span class="fc" id="L39">            Iterator&lt;String&gt; lines = logLines.iterator();</span>
+<span class="fc" id="L40">            int lineNumber = 0;</span>
+<span class="fc bfc" id="L41" title="All 2 branches covered.">            while (lines.hasNext()) {</span>
+<span class="fc" id="L42">                lineNumber++;</span>
+<span class="fc" id="L43">                ProductionRun run = parseRun(new LogLine(lineNumber, lines.next()));</span>
+<span class="fc" id="L44">                fileTally = fileTally.addTally(run.toTally());</span>
+<span class="fc" id="L45">            }</span>
+<span class="fc" id="L46">            return fileTally;</span>
         }
     }
 
     private ProductionRun parseRun(LogLine logLine) {
-<span class="fc" id="L38">        String[] columns = splitColumns(logLine);</span>
-<span class="fc" id="L39">        String productionLine = columns[0];</span>
-<span class="fc" id="L40">        String runId = columns[1];</span>
-<span class="fc" id="L41">        String runType = columns[2];</span>
-<span class="fc bfc" id="L42" title="All 4 branches covered.">        if (productionLine.isBlank() || runId.isBlank()) {</span>
-<span class="fc" id="L43">            throw logLine.refuse(&quot;production line and run id must not be blank&quot;);</span>
+<span class="fc" id="L51">        String[] columns = splitColumns(logLine);</span>
+<span class="fc" id="L52">        String productionLine = columns[0];</span>
+<span class="fc" id="L53">        String runId = columns[1];</span>
+<span class="fc" id="L54">        String runType = columns[2];</span>
+<span class="fc bfc" id="L55" title="All 4 branches covered.">        if (productionLine.isBlank() || runId.isBlank()) {</span>
+<span class="fc" id="L56">            throw logLine.refuse(&quot;production line and run id must not be blank&quot;);</span>
         }
-<span class="fc" id="L45">        long cases = parseCases(columns[3], logLine);</span>
-<span class="fc bfc" id="L46" title="All 3 branches covered.">        return switch (runType) {</span>
-<span class="fc" id="L47">            case &quot;STANDARD&quot; -&gt; new StandardRun(productionLine, cases);</span>
-<span class="fc" id="L48">            case &quot;QUALITY_HOLD&quot; -&gt; new QualityHoldRun(productionLine, runId, cases);</span>
-<span class="fc" id="L49">            default -&gt; throw logLine.refuse(&quot;unknown run type &quot; + runType);</span>
+<span class="fc" id="L58">        long cases = parseCases(columns[3], logLine);</span>
+<span class="fc bfc" id="L59" title="All 3 branches covered.">        return switch (runType) {</span>
+<span class="fc" id="L60">            case &quot;STANDARD&quot; -&gt; new StandardRun(productionLine, cases);</span>
+<span class="fc" id="L61">            case &quot;QUALITY_HOLD&quot; -&gt; new QualityHoldRun(productionLine, runId, cases);</span>
+<span class="fc" id="L62">            default -&gt; throw logLine.refuse(&quot;unknown run type &quot; + runType);</span>
         };
     }
 
     private String[] splitColumns(LogLine logLine) {
-<span class="fc" id="L54">        String[] columns = logLine.text().split(&quot;,&quot;, -1);</span>
-<span class="fc bfc" id="L55" title="All 2 branches covered.">        if (columns.length != COLUMNS_PER_LINE) {</span>
-<span class="fc" id="L56">            throw logLine.refuse(&quot;expected &quot; + COLUMNS_PER_LINE</span>
+<span class="fc" id="L67">        String[] columns = logLine.text().split(&quot;,&quot;, -1);</span>
+<span class="fc bfc" id="L68" title="All 2 branches covered.">        if (columns.length != COLUMNS_PER_LINE) {</span>
+<span class="fc" id="L69">            throw logLine.refuse(&quot;expected &quot; + COLUMNS_PER_LINE</span>
                     + &quot; comma-separated columns, found &quot; + columns.length);
         }
-<span class="fc" id="L59">        return columns;</span>
+<span class="fc" id="L72">        return columns;</span>
     }
 
     private long parseCases(String casesColumn, LogLine logLine) {
         long cases;
         try {
-<span class="fc" id="L65">            cases = Long.parseLong(casesColumn);</span>
-<span class="fc" id="L66">        } catch (NumberFormatException e) {</span>
-<span class="fc" id="L67">            throw logLine.refuse(&quot;cases is not a whole number&quot;, e);</span>
-<span class="fc" id="L68">        }</span>
-<span class="fc bfc" id="L69" title="All 2 branches covered.">        if (cases &lt;= 0) {</span>
-<span class="fc" id="L70">            throw logLine.refuse(&quot;cases must be more than zero&quot;);</span>
+<span class="fc" id="L78">            cases = Long.parseLong(casesColumn);</span>
+<span class="fc" id="L79">        } catch (NumberFormatException e) {</span>
+<span class="fc" id="L80">            throw logLine.refuse(&quot;cases is not a whole number&quot;, e);</span>
+<span class="fc" id="L81">        }</span>
+<span class="fc bfc" id="L82" title="All 2 branches covered.">        if (cases &lt;= 0) {</span>
+<span class="fc" id="L83">            throw logLine.refuse(&quot;cases must be more than zero&quot;);</span>
         }
-<span class="fc" id="L72">        return cases;</span>
+<span class="fc" id="L85">        return cases;</span>
     }
 
     private static Stream&lt;String&gt; openLog(Path logFile) throws IOException {
-<span class="fc" id="L76">        logsOpened.incrementAndGet();</span>
-<span class="fc" id="L77">        return Files.lines(logFile).onClose(logsClosed::incrementAndGet);</span>
+<span class="fc" id="L89">        logsOpened.incrementAndGet();</span>
+<span class="fc" id="L90">        return Files.lines(logFile).onClose(logsClosed::incrementAndGet);</span>
     }
 
     /** One line of a shift log and its position, so a refusal can say exactly where it is. */
-<span class="fc" id="L81">    private record LogLine(int number, String text) {</span>
+<span class="fc" id="L94">    private record LogLine(int number, String text) {</span>
 
         IllegalArgumentException refuse(String problem) {
-<span class="fc" id="L84">            return new IllegalArgumentException(&quot;line &quot; + number + &quot;: &quot; + problem + &quot;: &quot; + text);</span>
+<span class="fc" id="L97">            return new IllegalArgumentException(&quot;line &quot; + number + &quot;: &quot; + problem + &quot;: &quot; + text);</span>
         }
 
         IllegalArgumentException refuse(String problem, Throwable cause) {
-<span class="fc" id="L88">            return new IllegalArgumentException(</span>
+<span class="fc" id="L101">            return new IllegalArgumentException(</span>
                     &quot;line &quot; + number + &quot;: &quot; + problem + &quot;: &quot; + text, cause);
         }
     }
