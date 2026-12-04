@@ -20,15 +20,18 @@ import java.util.Set;
 import java.util.TreeMap;
 import java.util.concurrent.atomic.AtomicInteger;
 
-// Nsawam Cannery: nightly production tally.
-// Reads the day's shift logs, one file per production line per shift, and totals
-// how many cases each line produced. Quality-hold cases are counted apart, because
-// held stock cannot be shipped yet. It works most nights. Run "stress" to see the
-// trouble the team keeps hitting.
+/**
+ * Nsawam Cannery: nightly production tally. Reads the day's shift logs, one file per production
+ * line per shift, and totals how many cases each line produced. Quality-hold cases are counted
+ * apart, because held stock cannot be shipped yet.
+ */
 public class BatchTally {
 
     static final int FILES = 150;
     static final int RECORDS_PER_FILE = 60;
+    static final int DEFAULT_STRESS_RUNS = 200;
+    static final int DEFAULT_STRESS_THREADS = 16;
+    static final int RUN_THREADS = 8;
     static final Path DATA = Paths.get("data");
 
     // The night's result, written only by tally() on the main thread; the stress mode reads them.
@@ -41,8 +44,9 @@ public class BatchTally {
         try {
             switch (cmd) {
                 case "generate" -> generate();
-                case "stress" -> stress(args.length > 1 ? Integer.parseInt(args[1]) : 200,
-                        args.length > 2 ? Integer.parseInt(args[2]) : 16);
+                case "stress" -> stress(
+                        args.length > 1 ? Integer.parseInt(args[1]) : DEFAULT_STRESS_RUNS,
+                        args.length > 2 ? Integer.parseInt(args[2]) : DEFAULT_STRESS_THREADS);
                 default -> new BatchTally().runOnce();
             }
         } catch (TallyFailedException e) {
@@ -70,7 +74,7 @@ public class BatchTally {
     }
 
     void runOnce() throws Exception {
-        long grand = tally(8);
+        long grand = tally(RUN_THREADS);
         System.out.println("Shippable cases per line:");
         new TreeMap<>(totals).forEach((k, v) -> System.out.println("  " + k + ": " + v));
         System.out.println("Held cases: " + heldCases + " (" + warnings.size() + " held runs)");
