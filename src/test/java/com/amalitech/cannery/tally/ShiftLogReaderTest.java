@@ -10,6 +10,7 @@ import java.nio.file.Path;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -21,6 +22,11 @@ class ShiftLogReaderTest {
     Path folder;
 
     private final ShiftLogReader reader = new ShiftLogReader();
+
+    @BeforeEach
+    void resetLogCounts() {
+        ShiftLogReader.resetLogCounts();
+    }
 
     private Path writeLog(String... lines) throws IOException {
         return Files.write(folder.resolve("LINE_A_shift01.log"), List.of(lines));
@@ -38,23 +44,30 @@ class ShiftLogReaderTest {
     }
 
     @Test
-    void closesTheLogAfterReadingIt() throws IOException {
+    void countsTheLogAsOpenedWhenReadingIt() throws IOException {
         Path log = writeLog("LINE_A,R1,STANDARD,76");
-        int closedBefore = ShiftLogReader.logsClosed.get();
 
         reader.read(log);
 
-        assertEquals(closedBefore + 1, ShiftLogReader.logsClosed.get());
+        assertEquals(1, ShiftLogReader.logsOpened());
+    }
+
+    @Test
+    void closesTheLogAfterReadingIt() throws IOException {
+        Path log = writeLog("LINE_A,R1,STANDARD,76");
+
+        reader.read(log);
+
+        assertEquals(1, ShiftLogReader.logsClosed());
     }
 
     @Test
     void closesTheLogEvenWhenALineIsRefused() throws IOException {
         Path log = writeLog("LINE_A,R1,STANDARD,-5");
-        int closedBefore = ShiftLogReader.logsClosed.get();
 
         assertThrows(IllegalArgumentException.class, () -> reader.read(log));
 
-        assertEquals(closedBefore + 1, ShiftLogReader.logsClosed.get());
+        assertEquals(1, ShiftLogReader.logsClosed());
     }
 
     @Test
