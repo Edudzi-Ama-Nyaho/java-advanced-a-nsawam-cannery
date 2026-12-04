@@ -61,3 +61,142 @@ wrong; this one makes sure nobody finds out. The morning shift plans the day on 
 the held-stock count, and a short or partial night looks exactly like a correct one, with exit code 0.
 That is why the team has gone back to counting by hand, and it is the one defect that would also
 hide any new mistake, including rework runs being dropped.
+
+## Part 2: Fixes and evidence
+
+The fix applied to each defect ranked in Part 1, and the evidence that it holds.
+
+| Rank | Fix (commit) | Proof |
+|---|---|---|
+| 1 Hidden failures | "Stop hiding failures: an unreadable log stops the run with its name". Each file's result is collected with `Future.get()`; any failure becomes a `TallyFailedException` naming the file and keeping the cause (§6.3); `main` prints it and exits 1. The print-and-skip catch is gone (§6.1, §5.2, §6.2) | `evidence/after-fix-3/unreadable-log-after.txt`: exit 1 naming the file. Before: `evidence/before/run.txt`, crashes then totals then exit 0 |
+| 2 to 5 Shared state | "Stop threads sharing tallies: each file returns its own result" (D1). One change removes all four races, because nothing is shared any more | `evidence/after-fix-2/stress.txt`: 0 wrong, 0 crashed, from 200 wrong |
+| 6 Unclosed readers | "Close every log reader with try-with-resources" (D3) | `evidence/after-fix-1/stress.txt`: 30,000 opened, 30,000 closed, from 0 closed |
+| 7 Unknown run types | "Model run types as a sealed interface so rework cannot be missed" (D4) | `evidence/after-fix-4/rework-log.txt`: a REWORK line stops the run naming the file and line |
+
+### Revised assessment of rank 3
+
+Observation 6 (a run 200,000 cases short with no crash) is rank 3. On a copy of the starter,
+counting every exception inside the task showed the harness's crash count was accurate (116 of
+116), and making only `totals` thread-safe made all 539 crash-free runs exact. A thread that the
+operating system pauses between its read and its write overwrites everything other threads added to
+that line in the meantime, so this defect alone could lose tens of thousands of cases in a night.
+The pause is reasoning from the mechanism; the experiment proves only that `totals` is the cause.
+
+### Evidence summary
+
+All runs are the provided stress harness on the same 8-core laptop (JDK 25 compiling for Java 21).
+Expected answer: 822,257 shippable, 73,815 held, 740 notes.
+
+| Stage | Wrong runs (of 200, 16 threads) | Runs with a crashed worker | Readers opened / closed |
+|---|---|---|---|
+| Before, three runs | 200, 200, 200 | 45, 29, 48 | 30,000 / 0 |
+| After closing readers | 200 | 31 | 30,000 / 30,000 |
+| After no sharing | 0 | 0 | 30,000 / 30,000 |
+| After visible failures | 0 | 0 | 30,000 / 30,000 |
+| After sealed run types | 0 | 0 | 30,000 / 30,000 |
+| After packages | 0 | 0 | 30,000 / 30,000 |
+| After the improvement | 0 | 0 | 30,000 / 30,000 |
+
+One thread, before and after: 0 wrong of 50 both times, which shows the wrong totals came from
+sharing. Raw output for every row is in `evidence/`, one folder per stage.
+
+**Running time** (200 runs, 16 threads, three runs each): before 7.1, 5.2 and 6.0 seconds (about
+30 ms per night); after 10.3, 9.9 and 9.6 seconds (about 50 ms per night). The fixes did not
+serialise the job: there are no locks, and every file still runs on the pool. The "before" time is
+flattered by crashed workers abandoning the rest of their files, and the fixed code builds small
+immutable objects per line (Design note D1). About 20 ms more per night is a fair price for totals
+that are right every time.
+
+## Part 3: Design notes
+
+**D1. Stop sharing rather than protect sharing.** The course lists the ways to make shared data
+safe in order: share nothing (stateless or immutable), then thread-local data, then concurrent
+collections and atomics, and locks last. I took the first: each file is a task that reads its log
+into its own immutable `ProductionTally`, and only the main thread adds the results together. The
+alternative I considered was keeping the three shared variables and making them safe
+(`ConcurrentHashMap.merge`, an `AtomicLong` and a concurrent set). It would also have worked, but the
+next person to add a field could reintroduce a race; with nothing shared there is nothing to race
+on (§5.3). Locking the whole job was rejected because it would serialise the work. The cost is
+speed (Part 2, running time).
+
+**D2. Collect results with Future.get(), not awaitTermination.** The `java.util.concurrent`
+documentation lists the completion of a task followed by `Future.get()` returning as a point after
+which everything the task did is visible to the caller; `awaitTermination` is not on that list.
+`get()` is also how a task's exception reaches the caller, wrapped in `ExecutionException`, which is
+what lets `NightlyTally` name the failed file. The pool lives in try-with-resources, so it is always
+shut down and waited for (§5.1).
+
+**D3. Read with Files.lines, but keep the counter.** The course's file chapter recommends
+`Files.lines` over `BufferedReader.readLine`, and the stream must be closed, so it sits in
+try-with-resources. The starter counted opened and closed readers for the stress harness; that
+counter is the leak evidence, so I kept it (Chesterton's Fence) by attaching it to the stream's
+close hook instead of removing it.
+
+**D4. Run kinds are a sealed interface of records, and each kind owns its rule.**
+`ProductionRun` permits `StandardRun` and `QualityHoldRun`, and declares `toTally()`, which each
+record implements with its own rule. The counting rule lives with the variant, not in an engine full
+of ifs (§12.2). `ProductionTally` holds counts only and has no run-type logic.
+
+How rework slots in, and what catches each missed step:
+
+1. Add `ReworkRun` with its own fields and its own `toTally()` rule. If the rule is missing, the
+   build fails: "ReworkRun is not abstract and does not override abstract method toTally() in
+   ProductionRun" (`evidence/after-fix-4/rework-compile-errors.txt`).
+2. Add it to the `permits` list. A class that implements a sealed interface without being permitted
+   does not compile.
+3. Add `case "REWORK"` to `ShiftLogReader.parseRun`. Until then, the first REWORK line stops the run
+   naming the file and the line, instead of being skipped.
+4. Add a `ReworkRunTest`. No existing test file changes.
+
+**D5. Why the run type word is not an enum.** The two kinds carry different data (a held run needs
+its run id for the note), which records hold and enum constants do not. The compile-time guarantee
+that matters, that every kind has a counting rule, comes from the sealed interface. The type word
+comes from a text file, so it needs a runtime check either way, and the message here names the line.
+The trade-off I accepted: with an enum and a switch without a default, the compiler would also flag
+the parser; instead a missing parser case fails loudly on the first REWORK line.
+
+**D6. Failures are unchecked and caught once, at the edge.** `TallyFailedException` extends
+`RuntimeException`, so the compiler does not force callers to catch it. Nothing can recover in the
+middle of a night run: it should stop. `main` is the one place that catches it, prints a message
+naming the file and the reason, and exits 1, so a scheduler sees the failure.
+
+**D7. Packages by layer, public only where needed.** `com.amalitech.cannery` holds the entry point,
+`.run` holds what is counted (the sealed interface must have its records in the same package), and
+`.tally` holds how a night is counted (§3, §11.1). Only what another package uses is public;
+`ShiftLogReader.read` and the exception's constructor stay package-private.
+
+**D8. The one improvement: the night job validates its input instead of counting bad lines.** Every
+line is checked before it is counted: four columns, a production line and run id that are not blank,
+and a case count that is a whole number above zero. A bad line stops the run naming the file and the
+line number, for example "line 2: cases must be more than zero"
+(`evidence/improvement/bad-line.txt`). Before, a negative count quietly subtracted cases and a
+broken line crashed a worker with no line number. This matters because the brief's worry is that
+changes "quietly broke the counting"; the night shift is now told exactly which line to fix.
+Totals are also checked as they are added: two valid lines of 9,000,000,000,000,000,000 cases used
+to wrap past the largest `long` and print a negative total with exit 0
+(`evidence/improvement/too-large-before.txt`). `Math.addExact` now refuses the sum, and the run
+stops naming the log (`evidence/improvement/too-large-after.txt`). The 46 JUnit tests are the proof:
+they check each refusal message exactly, the boundaries (0 refused, 1 accepted; 3 and 5 columns
+refused, 4 accepted), that a refused file is still closed, that the real sample night is exact on 16
+threads 20 times in a row, and that totals too large to add are refused
+(`evidence/improvement/mvn-test.txt`). Planted bugs (allowing zero cases, dropping held cases, not
+closing the file) each turned tests red. JaCoCo shows every instruction and branch of the `run` and
+`tally` packages covered (`evidence/improvement/coverage/index.html`); the coverage report first
+showed one missed branch, a blank run id, which `refusesABlankRunId` now tests. PIT made 21 mutants
+of those packages with its default mutators and the tests killed all 21
+(`evidence/improvement/mutation/index.html`). `BatchTally` shows 0%: it is the entry point and the
+course's stress harness, checked by the stress runs rather than unit tests.
+
+### Known limits
+
+- The printed report is not checked by the compiler: a new total added to `ProductionTally` would
+  not appear in the report until someone adds the line.
+- The parser's switch on the type word has a default branch, because a word from a file can only be
+  checked when the program runs; it throws rather than skipping.
+- `stress` and `generate` in `BatchTally` keep the starter's short names and its lines over 100
+  columns. They are the course's measuring tools, so I changed them only where a fix required it.
+- There is no business limit on cases per run: the brief gives none, and inventing one could refuse
+  real data. The only limit is the largest `long`; a count or total beyond it stops the run with
+  exit 1.
+- IntelliJ's suggestions to replace `System.out.println` with logpoints were ignored: logpoints are a
+  debugger feature, and these lines are the report the morning shift reads.
