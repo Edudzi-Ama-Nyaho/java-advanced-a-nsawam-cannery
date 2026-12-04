@@ -100,12 +100,19 @@ Expected answer: 822,257 shippable, 73,815 held, 740 notes.
 One thread, before and after: 0 wrong of 50 both times, which shows the wrong totals came from
 sharing. Raw output for every row is in `evidence/`, one folder per stage.
 
-**Running time** (200 runs, 16 threads, three runs each): before 7.1, 5.2 and 6.0 seconds (about
-30 ms per night); after 10.3, 9.9 and 9.6 seconds (about 50 ms per night). The fixes did not
-serialise the job: there are no locks, and every file still runs on the pool. The "before" time is
-flattered by crashed workers abandoning the rest of their files, and the fixed code builds small
-immutable objects per line (Design note D1). About 20 ms more per night is a fair price for totals
-that are right every time.
+From "After no sharing" on, the crashed-worker column reads 0 by construction: a worker's exception
+no longer reaches the harness's crash counter, because it comes back through `Future.get()` and
+stops the stress run with exit 1. The proof that no worker failed is that all 200 runs completed.
+
+**Running time** (200 runs, 16 threads, three runs each, timed back to back on 4 Dec): before 7.5,
+8.3 and 6.0 seconds; after 4.7, 14.1 and 15.1 seconds (`evidence/timing/before.txt` and
+`after.txt`). Timing on this laptop varies too much to claim a speed change either way: the fastest
+fixed run beat every starter run, and the slowest took about twice as long as the slowest starter
+run. Runs timed on 3 Dec, but not saved, pointed to about 20 ms more per night (before 7.1, 5.2 and
+6.0 seconds; after 10.3, 9.9 and 9.6), which fits two causes: crashed workers in the starter
+abandoned the rest of their files, so it did less work, and the fixed code builds small immutable
+objects per line (Design note D1). Either way, the fixes did not serialise the job: there are no
+locks, and every file still runs on the pool.
 
 ## Part 3: Design notes
 
@@ -116,8 +123,8 @@ into its own immutable `ProductionTally`, and only the main thread adds the resu
 alternative I considered was keeping the three shared variables and making them safe
 (`ConcurrentHashMap.merge`, an `AtomicLong` and a concurrent set). It would also have worked, but the
 next person to add a field could reintroduce a race; with nothing shared there is nothing to race
-on (§5.3). Locking the whole job was rejected because it would serialise the work. The cost is
-speed (Part 2, running time).
+on (§5.3). Locking the whole job was rejected because it would serialise the work. The likely
+cost is a little speed (Part 2, running time).
 
 **D2. Collect results with Future.get(), not awaitTermination.** The `java.util.concurrent`
 documentation lists the completion of a task followed by `Future.get()` returning as a point after
@@ -193,8 +200,9 @@ course's stress harness, checked by the stress runs rather than unit tests.
   not appear in the report until someone adds the line.
 - The parser's switch on the type word has a default branch, because a word from a file can only be
   checked when the program runs; it throws rather than skipping.
-- `stress` and `generate` in `BatchTally` keep the starter's short names and its lines over 100
-  columns. They are the course's measuring tools, so I changed them only where a fix required it.
+- `stress` and `generate` in `BatchTally` keep the starter's short names, literal numbers (seed,
+  case range, share of held runs, bad runs shown), banner comments and lines over 100 columns. They
+  are the course's measuring tools, so I changed them only where a fix required it.
 - There is no business limit on cases per run: the brief gives none, and inventing one could refuse
   real data. The only limit is the largest `long`; a count or total beyond it stops the run with
   exit 1.
