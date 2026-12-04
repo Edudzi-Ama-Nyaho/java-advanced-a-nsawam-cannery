@@ -1,0 +1,1 @@
+Usage: stress [runs] [threads], each a whole number above zero, found abc

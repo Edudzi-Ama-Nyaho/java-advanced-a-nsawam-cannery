@@ -57,6 +57,15 @@ java -cp target\classes com.amalitech.cannery.BatchTally stress 500 8  # 500 run
 java -cp target\classes com.amalitech.cannery.BatchTally generate
 ```
 
+On any operating system with Maven, build with Maven instead and run the same commands:
+
+```bash
+mvn -q compile
+java -cp target/classes com.amalitech.cannery.BatchTally run
+```
+
+`stress` given anything other than whole numbers above zero prints a usage line and exits 1.
+
 Expected output of `run`:
 
 ```text
@@ -85,21 +94,22 @@ Could not tally shift log data\LINE_Z_shift99.log: java.lang.IllegalArgumentExce
 ## How to run the tests
 
 In IntelliJ: Maven tool window, Lifecycle, `test`. From a terminal with Maven installed: `mvn test`.
-Passing looks like `Tests run: 46, Failures: 0, Errors: 0, Skipped: 0` and `BUILD SUCCESS`.
+Passing looks like `Tests run: 47, Failures: 0, Errors: 0, Skipped: 0` and `BUILD SUCCESS`.
 
 | Test class | What it proves |
 |---|---|
 | `ProductionTallyTest` (7) | Combining tallies sums each line, keeps lines found in only one, adds held cases, keeps one copy of a repeated note, never changes the original, refuses totals too large to add |
 | `StandardRunTest` (1) | A standard run counts as shippable for its line |
 | `QualityHoldRunTest` (1) | A held run counts as held, with the exact note for the morning shift |
-| `ShiftLogReaderTest` (13) | A log becomes the exact hand-worked tally; an empty log gives an empty tally; the file is closed, even after a refusal; every kind of bad line is refused with its exact message; 1 case is accepted, 0 and -5 are not |
+| `ShiftLogReaderTest` (14) | A log becomes the exact hand-worked tally; an empty log gives an empty tally; the file is counted as opened and is closed, even after a refusal; every kind of bad line is refused with its exact message; 1 case is accepted, 0 and -5 are not |
 | `NightlyTallyTest` (24) | The real sample night matches `data/EXPECTED.txt` on 16 threads, 20 times in a row; a bad or unreadable log fails naming that file and keeps the cause; totals across logs too large to add fail naming the log |
 
 Coverage and mutation testing run with `mvn clean test org.pitest:pitest-maven:mutationCoverage`.
 JaCoCo: 100% of instructions and branches in the `run` and `tally` packages
-(`evidence/improvement/coverage/index.html`). PIT: 21 mutants, 21 killed
-(`evidence/improvement/mutation/index.html`). `BatchTally` is the entry point and the stress
-harness, so it is checked by the stress runs, not unit tests, and shows 0%.
+(`evidence/improvement/coverage/index.html`). PIT mutates only those two packages (5 classes) and
+the tests killed every mutant (`evidence/improvement/mutation/index.html`). `BatchTally` (the entry
+point) and `StressTester` (the course's stress harness) are checked by the stress runs, not unit
+tests, so JaCoCo shows them at 0%.
 
 Which test catches which defect if it comes back: shared tallies, the 16-thread sample-night test;
 unclosed files, the two "closes the log" tests; hidden failures, the two "fails naming" tests;
@@ -109,7 +119,8 @@ unknown run types, `refusesAnUnknownRunType`.
 
 | Path | What it is |
 |---|---|
-| `src/main/java/com/amalitech/cannery/BatchTally.java` | Entry point: `run`, `stress` and `generate` modes, the printed report |
+| `src/main/java/com/amalitech/cannery/BatchTally.java` | Entry point: chooses the mode, runs the night once and prints the report |
+| `src/main/java/com/amalitech/cannery/StressTester.java` | The course's measuring tools: `stress` and `generate`, moved out of the starter's `BatchTally` with their checks unchanged; still run as `BatchTally stress` |
 | `src/main/java/com/amalitech/cannery/run/` | What is counted: `ProductionRun` (sealed), `StandardRun`, `QualityHoldRun`, `ProductionTally` |
 | `src/main/java/com/amalitech/cannery/tally/` | How a night is counted: `ShiftLogReader`, `NightlyTally`, `TallyFailedException` |
 | `src/test/java/` | The JUnit 5 tests, in the same packages as the code they test |
@@ -135,7 +146,7 @@ their own rule; failures are unchecked and caught once in `main`.
 
 Known limits: the printed report is not checked by the compiler for new totals; the run type word is
 checked when the program runs, not when it compiles; the stress and generate modes keep the
-starter's names, literal numbers and long lines; there is no business limit on cases per run because
-the brief gives none, only the largest `long`, past which the run stops with exit 1; timing on the
-test laptop varies too much to claim a speed change either way (`evidence/timing/`), and the fixes
-add no locks, so the job is not serialised.
+starter's names and literal numbers; there is no business limit on cases per run because the brief
+gives none, only the largest `long`, past which the run stops with exit 1; timing on the test laptop
+varies too much to claim a speed change either way (`evidence/timing/`), and the fixes add no locks,
+so the job is not serialised.

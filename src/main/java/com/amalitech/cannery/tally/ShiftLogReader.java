@@ -16,9 +16,22 @@ public class ShiftLogReader {
 
     private static final int COLUMNS_PER_LINE = 4;
 
-    // Counts every log opened and closed. The stress mode reports them.
-    public static final AtomicInteger logsOpened = new AtomicInteger();
-    public static final AtomicInteger logsClosed = new AtomicInteger();
+    // Counts every log opened and closed, so the stress mode can show that none is left open.
+    private static final AtomicInteger logsOpened = new AtomicInteger();
+    private static final AtomicInteger logsClosed = new AtomicInteger();
+
+    public static int logsOpened() {
+        return logsOpened.get();
+    }
+
+    public static int logsClosed() {
+        return logsClosed.get();
+    }
+
+    public static void resetLogCounts() {
+        logsOpened.set(0);
+        logsClosed.set(0);
+    }
 
     ProductionTally read(Path logFile) throws IOException {
         try (Stream<String> logLines = openLog(logFile)) {
