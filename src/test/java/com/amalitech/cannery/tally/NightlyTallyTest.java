@@ -60,6 +60,19 @@ class NightlyTallyTest {
     }
 
     @Test
+    void failsWhenTotalsAcrossLogsAreTooLargeToAdd() throws IOException {
+        String largestRun = "LINE_A,R1,STANDARD," + Long.MAX_VALUE + "\n";
+        Files.writeString(folder.resolve("LINE_A_shift01.log"), largestRun);
+        Path secondLog = Files.writeString(folder.resolve("LINE_A_shift02.log"), largestRun);
+
+        TallyFailedException failure = assertThrows(TallyFailedException.class,
+                () -> nightlyTally.tallyAll(logsIn(folder)));
+
+        assertEquals("Case totals too large to add after shift log " + secondLog,
+                failure.getMessage());
+    }
+
+    @Test
     void keepsTheOriginalCauseOfAFailure() throws IOException {
         Files.writeString(folder.resolve("LINE_B_shift01.log"), "LINE_B,R1,STANDARD,-5\n");
 

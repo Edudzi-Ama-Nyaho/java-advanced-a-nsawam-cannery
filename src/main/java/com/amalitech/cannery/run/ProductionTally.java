@@ -18,10 +18,11 @@ public record ProductionTally(Map<String, Long> shippableCasesByProductionLine, 
 
     public ProductionTally addTally(ProductionTally other) {
         Map<String, Long> mergedCases = new HashMap<>(shippableCasesByProductionLine);
-        other.shippableCasesByProductionLine.forEach(
-                (productionLine, cases) -> mergedCases.merge(productionLine, cases, Long::sum));
+        other.shippableCasesByProductionLine.forEach((productionLine, cases) ->
+                mergedCases.merge(productionLine, cases, Math::addExact));
         Set<String> mergedNotes = new HashSet<>(heldRunNotes);
         mergedNotes.addAll(other.heldRunNotes);
-        return new ProductionTally(mergedCases, heldCases + other.heldCases, mergedNotes);
+        return new ProductionTally(mergedCases, Math.addExact(heldCases, other.heldCases),
+                mergedNotes);
     }
 }

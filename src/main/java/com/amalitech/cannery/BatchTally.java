@@ -48,6 +48,9 @@ public class BatchTally {
         } catch (TallyFailedException e) {
             System.err.println(e.getMessage() + ": " + e.getCause());
             System.exit(1);
+        } catch (ArithmeticException e) {
+            System.err.println("Grand shippable total too large to add: " + e);
+            System.exit(1);
         }
     }
 
@@ -60,7 +63,9 @@ public class BatchTally {
         warnings.clear();
         warnings.addAll(nightTally.heldRunNotes());
         long grand = 0;
-        for (long v : totals.values()) grand += v;
+        for (long v : totals.values()) {
+            grand = Math.addExact(grand, v);
+        }
         return grand;
     }
 

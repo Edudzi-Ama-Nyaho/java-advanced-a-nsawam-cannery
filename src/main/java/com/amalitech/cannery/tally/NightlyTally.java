@@ -40,6 +40,9 @@ public class NightlyTally {
             } catch (ExecutionException e) {
                 throw new TallyFailedException(
                         "Could not tally shift log " + fileTally.getKey(), e.getCause());
+            } catch (ArithmeticException e) {
+                throw new TallyFailedException(
+                        "Case totals too large to add after shift log " + fileTally.getKey(), e);
             }
         }
         return nightTally;

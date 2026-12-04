@@ -1,6 +1,7 @@
 package com.amalitech.cannery.run;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 
 import java.util.Map;
 import java.util.Set;
@@ -37,6 +38,21 @@ class ProductionTallyTest {
         ProductionTally combined = first.addTally(first);
 
         assertEquals(Set.of("Held: 5 cases on LINE_A, run R1"), combined.heldRunNotes());
+    }
+
+    @Test
+    void addTallyRefusesShippableCasesTooLargeToAdd() {
+        ProductionTally fullLine =
+                new ProductionTally(Map.of("LINE_A", Long.MAX_VALUE), 0, Set.of());
+
+        assertThrows(ArithmeticException.class, () -> fullLine.addTally(first));
+    }
+
+    @Test
+    void addTallyRefusesHeldCasesTooLargeToAdd() {
+        ProductionTally fullHold = new ProductionTally(Map.of(), Long.MAX_VALUE, Set.of());
+
+        assertThrows(ArithmeticException.class, () -> fullHold.addTally(first));
     }
 
     @Test
