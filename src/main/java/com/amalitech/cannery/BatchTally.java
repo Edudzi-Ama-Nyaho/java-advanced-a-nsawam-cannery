@@ -1,3 +1,9 @@
+package com.amalitech.cannery;
+
+import com.amalitech.cannery.run.ProductionTally;
+import com.amalitech.cannery.tally.NightlyTally;
+import com.amalitech.cannery.tally.ShiftLogReader;
+import com.amalitech.cannery.tally.TallyFailedException;
 import java.io.IOException;
 import java.nio.file.DirectoryStream;
 import java.nio.file.Files;

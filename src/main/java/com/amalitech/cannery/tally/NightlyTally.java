@@ -1,3 +1,6 @@
+package com.amalitech.cannery.tally;
+
+import com.amalitech.cannery.run.ProductionTally;
 import java.nio.file.Path;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -8,17 +11,17 @@ import java.util.concurrent.Executors;
 import java.util.concurrent.Future;
 
 /** Counts all of a night's shift logs in parallel and combines them into one tally. */
-class NightlyTally {
+public class NightlyTally {
 
     private final int threads;
     private final ShiftLogReader reader;
 
-    NightlyTally(int threads, ShiftLogReader reader) {
+    public NightlyTally(int threads, ShiftLogReader reader) {
         this.threads = threads;
         this.reader = reader;
     }
 
-    ProductionTally tallyAll(List<Path> logFiles) throws InterruptedException {
+    public ProductionTally tallyAll(List<Path> logFiles) throws InterruptedException {
         try (ExecutorService pool = Executors.newFixedThreadPool(threads)) {
             Map<Path, Future<ProductionTally>> fileTallies = new LinkedHashMap<>();
             for (Path logFile : logFiles) {

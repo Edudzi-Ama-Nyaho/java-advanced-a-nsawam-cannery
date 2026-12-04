@@ -1,20 +1,22 @@
+package com.amalitech.cannery.run;
+
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.Map;
 import java.util.Set;
 
 /** The cases counted from one shift log, or from a whole night of them. */
-record ProductionTally(Map<String, Long> shippableCasesByProductionLine, long heldCases,
-        Set<String> heldRunNotes) {
+public record ProductionTally(Map<String, Long> shippableCasesByProductionLine, long heldCases,
+                              Set<String> heldRunNotes) {
 
-    static final ProductionTally EMPTY_TALLY = new ProductionTally(Map.of(), 0, Set.of());
+    public static final ProductionTally EMPTY_TALLY = new ProductionTally(Map.of(), 0, Set.of());
 
-    ProductionTally {
+    public ProductionTally {
         shippableCasesByProductionLine = Map.copyOf(shippableCasesByProductionLine);
         heldRunNotes = Set.copyOf(heldRunNotes);
     }
 
-    ProductionTally addTally(ProductionTally other) {
+    public ProductionTally addTally(ProductionTally other) {
         Map<String, Long> mergedCases = new HashMap<>(shippableCasesByProductionLine);
         other.shippableCasesByProductionLine.forEach(
                 (productionLine, cases) -> mergedCases.merge(productionLine, cases, Long::sum));

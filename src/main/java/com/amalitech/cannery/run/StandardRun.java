@@ -1,8 +1,10 @@
+package com.amalitech.cannery.run;
+
 import java.util.Map;
 import java.util.Set;
 
 /** A normal run: its cases can be shipped. */
-record StandardRun(String productionLine, long cases) implements ProductionRun {
+public record StandardRun(String productionLine, long cases) implements ProductionRun {
 
     @Override
     public ProductionTally toTally() {

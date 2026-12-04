@@ -1,3 +1,9 @@
+package com.amalitech.cannery.tally;
+
+import com.amalitech.cannery.run.ProductionRun;
+import com.amalitech.cannery.run.ProductionTally;
+import com.amalitech.cannery.run.QualityHoldRun;
+import com.amalitech.cannery.run.StandardRun;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -5,11 +11,11 @@ import java.util.concurrent.atomic.AtomicInteger;
 import java.util.stream.Stream;
 
 /** Turns one shift log file into the tally of its production runs. */
-class ShiftLogReader {
+public class ShiftLogReader {
 
     // Counts every log opened and closed. The stress mode reports them.
-    static final AtomicInteger logsOpened = new AtomicInteger();
-    static final AtomicInteger logsClosed = new AtomicInteger();
+    public static final AtomicInteger logsOpened = new AtomicInteger();
+    public static final AtomicInteger logsClosed = new AtomicInteger();
 
     ProductionTally read(Path logFile) throws IOException {
         try (Stream<String> logLines = openLog(logFile)) {
