@@ -128,6 +128,17 @@ class ShiftLogReaderTest {
     }
 
     @Test
+    void refusesABlankRunId() throws IOException {
+        Path log = writeLog("LINE_A, ,STANDARD,5");
+
+        IllegalArgumentException refusal =
+                assertThrows(IllegalArgumentException.class, () -> reader.read(log));
+
+        assertEquals("line 1: production line and run id must not be blank: LINE_A, ,STANDARD,5",
+                refusal.getMessage());
+    }
+
+    @Test
     void refusesAnUnknownRunType() throws IOException {
         Path log = writeLog("LINE_A,R1,REWORK,30");
 

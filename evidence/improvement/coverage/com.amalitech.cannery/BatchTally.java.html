@@ -1,0 +1,151 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>BatchTally.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">nsawam-cannery</a> &gt; <a href="index.source.html" class="el_package">com.amalitech.cannery</a> &gt; <span class="el_source">BatchTally.java</span></div><h1>BatchTally.java</h1><pre class="source lang-java linenums">package com.amalitech.cannery;
+
+import com.amalitech.cannery.run.ProductionTally;
+import com.amalitech.cannery.tally.NightlyTally;
+import com.amalitech.cannery.tally.ShiftLogReader;
+import com.amalitech.cannery.tally.TallyFailedException;
+import java.io.IOException;
+import java.nio.file.DirectoryStream;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.nio.file.Paths;
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Map;
+import java.util.Random;
+import java.util.Set;
+import java.util.TreeMap;
+import java.util.concurrent.atomic.AtomicInteger;
+
+// Nsawam Cannery: nightly production tally.
+// Reads the day's shift logs, one file per production line per shift, and totals
+// how many cases each line produced. Quality-hold cases are counted apart, because
+// held stock cannot be shipped yet. It works most nights. Run &quot;stress&quot; to see the
+// trouble the team keeps hitting.
+<span class="nc" id="L28">public class BatchTally {</span>
+
+    static final int FILES = 150;
+    static final int RECORDS_PER_FILE = 60;
+<span class="nc" id="L32">    static final Path DATA = Paths.get(&quot;data&quot;);</span>
+
+    // The night's result, written only by tally() on the main thread; the stress mode reads them.
+<span class="nc" id="L35">    final Map&lt;String, Long&gt; totals = new HashMap&lt;&gt;(); // shippable cases per production line</span>
+<span class="nc" id="L36">    long heldCases = 0; // quality-hold cases, counted apart</span>
+<span class="nc" id="L37">    final List&lt;String&gt; warnings = new ArrayList&lt;&gt;(); // one note per held run, for the morning shift</span>
+
+    public static void main(String[] args) throws Exception {
+<span class="nc bnc" id="L40" title="All 2 branches missed.">        String cmd = args.length &gt; 0 ? args[0] : &quot;run&quot;;</span>
+        try {
+<span class="nc bnc" id="L42" title="All 3 branches missed.">            switch (cmd) {</span>
+<span class="nc" id="L43">                case &quot;generate&quot; -&gt; generate();</span>
+<span class="nc bnc" id="L44" title="All 2 branches missed.">                case &quot;stress&quot; -&gt; stress(args.length &gt; 1 ? Integer.parseInt(args[1]) : 200,</span>
+<span class="nc bnc" id="L45" title="All 2 branches missed.">                        args.length &gt; 2 ? Integer.parseInt(args[2]) : 16);</span>
+<span class="nc" id="L46">                default -&gt; new BatchTally().runOnce();</span>
+            }
+<span class="nc" id="L48">        } catch (TallyFailedException e) {</span>
+<span class="nc" id="L49">            System.err.println(e.getMessage() + &quot;: &quot; + e.getCause());</span>
+<span class="nc" id="L50">            System.exit(1);</span>
+<span class="nc" id="L51">        } catch (ArithmeticException e) {</span>
+<span class="nc" id="L52">            System.err.println(&quot;Grand shippable total too large to add: &quot; + e);</span>
+<span class="nc" id="L53">            System.exit(1);</span>
+<span class="nc" id="L54">        }</span>
+<span class="nc" id="L55">    }</span>
+
+    long tally(int threads) throws Exception {
+<span class="nc" id="L58">        NightlyTally nightlyTally = new NightlyTally(threads, new ShiftLogReader());</span>
+<span class="nc" id="L59">        ProductionTally nightTally = nightlyTally.tallyAll(listData());</span>
+<span class="nc" id="L60">        totals.clear();</span>
+<span class="nc" id="L61">        totals.putAll(nightTally.shippableCasesByProductionLine());</span>
+<span class="nc" id="L62">        heldCases = nightTally.heldCases();</span>
+<span class="nc" id="L63">        warnings.clear();</span>
+<span class="nc" id="L64">        warnings.addAll(nightTally.heldRunNotes());</span>
+<span class="nc" id="L65">        long grand = 0;</span>
+<span class="nc bnc" id="L66" title="All 2 branches missed.">        for (long v : totals.values()) {</span>
+<span class="nc" id="L67">            grand = Math.addExact(grand, v);</span>
+<span class="nc" id="L68">        }</span>
+<span class="nc" id="L69">        return grand;</span>
+    }
+
+    void runOnce() throws Exception {
+<span class="nc" id="L73">        long grand = tally(8);</span>
+<span class="nc" id="L74">        System.out.println(&quot;Shippable cases per line:&quot;);</span>
+<span class="nc" id="L75">        new TreeMap&lt;&gt;(totals).forEach((k, v) -&gt; System.out.println(&quot;  &quot; + k + &quot;: &quot; + v));</span>
+<span class="nc" id="L76">        System.out.println(&quot;Held cases: &quot; + heldCases + &quot; (&quot; + warnings.size() + &quot; held runs)&quot;);</span>
+<span class="nc" id="L77">        System.out.println(&quot;Grand shippable total: &quot; + grand);</span>
+<span class="nc" id="L78">    }</span>
+
+    static List&lt;Path&gt; listData() throws IOException {
+<span class="nc" id="L81">        List&lt;Path&gt; out = new ArrayList&lt;&gt;();</span>
+<span class="nc" id="L82">        try (DirectoryStream&lt;Path&gt; ds = Files.newDirectoryStream(DATA, &quot;*.log&quot;)) {</span>
+<span class="nc bnc" id="L83" title="All 2 branches missed.">            for (Path p : ds) out.add(p);</span>
+        }
+<span class="nc" id="L85">        out.sort(Comparator.naturalOrder());</span>
+<span class="nc" id="L86">        return out;</span>
+    }
+
+    // ---------------------------------------------------------------- generate
+    static void generate() throws IOException {
+<span class="nc" id="L91">        Files.createDirectories(DATA);</span>
+<span class="nc" id="L92">        try (DirectoryStream&lt;Path&gt; ds = Files.newDirectoryStream(DATA, &quot;*.log&quot;)) {</span>
+<span class="nc bnc" id="L93" title="All 2 branches missed.">            for (Path p : ds) Files.delete(p);</span>
+        }
+<span class="nc" id="L95">        Random rnd = new Random(42);</span>
+<span class="nc" id="L96">        long expectedGrand = 0, expectedScalar = 0;</span>
+<span class="nc" id="L97">        Set&lt;String&gt; expectedWarnings = new HashSet&lt;&gt;();</span>
+<span class="nc bnc" id="L98" title="All 2 branches missed.">        for (int i = 0; i &lt; FILES; i++) {</span>
+<span class="nc" id="L99">            StringBuilder sb = new StringBuilder();</span>
+<span class="nc" id="L100">            String lineId = &quot;LINE_&quot; + (char) ('A' + (i % 3));</span>
+<span class="nc" id="L101">            int shift = i / 3 + 1;</span>
+<span class="nc bnc" id="L102" title="All 2 branches missed.">            for (int j = 0; j &lt; RECORDS_PER_FILE; j++) {</span>
+<span class="nc" id="L103">                String runId = lineId + &quot;-S&quot; + shift + &quot;-&quot; + (j + 1);</span>
+<span class="nc" id="L104">                long cases = 40 + rnd.nextInt(121);</span>
+<span class="nc bnc" id="L105" title="All 2 branches missed.">                if (rnd.nextInt(12) == 0) {</span>
+<span class="nc" id="L106">                    sb.append(lineId).append(',').append(runId).append(&quot;,QUALITY_HOLD,&quot;).append(cases).append('\n');</span>
+<span class="nc" id="L107">                    expectedScalar += cases;</span>
+<span class="nc" id="L108">                    expectedWarnings.add(&quot;Held: &quot; + cases + &quot; cases on &quot; + lineId + &quot;, run &quot; + runId);</span>
+                } else {
+<span class="nc" id="L110">                    sb.append(lineId).append(',').append(runId).append(&quot;,STANDARD,&quot;).append(cases).append('\n');</span>
+<span class="nc" id="L111">                    expectedGrand += cases;</span>
+                }
+            }
+<span class="nc" id="L114">            Files.writeString(DATA.resolve(String.format(&quot;%s_shift%02d.log&quot;, lineId, shift)), sb.toString());</span>
+        }
+<span class="nc" id="L116">        Files.writeString(DATA.resolve(&quot;EXPECTED.txt&quot;),</span>
+<span class="nc" id="L117">                expectedGrand + &quot;,&quot; + expectedScalar + &quot;,&quot; + expectedWarnings.size() + &quot;\n&quot;);</span>
+<span class="nc" id="L118">        System.out.println(&quot;Generated &quot; + FILES + &quot; files. Expected: grand total &quot; + expectedGrand</span>
+<span class="nc" id="L119">                + &quot;, held cases &quot; + expectedScalar + &quot;, &quot; + expectedWarnings.size() + &quot; held-run notes.&quot;);</span>
+<span class="nc" id="L120">    }</span>
+
+    // ---------------------------------------------------------------- stress
+    static void stress(int runs, int threads) throws Exception {
+<span class="nc" id="L124">        String[] e = Files.readString(DATA.resolve(&quot;EXPECTED.txt&quot;)).trim().split(&quot;,&quot;);</span>
+<span class="nc" id="L125">        long expGrand = Long.parseLong(e[0]), expScalar = Long.parseLong(e[1]);</span>
+<span class="nc" id="L126">        int expWarnings = Integer.parseInt(e[2]);</span>
+<span class="nc" id="L127">        AtomicInteger crashedWorkers = new AtomicInteger();</span>
+<span class="nc" id="L128">        Thread.setDefaultUncaughtExceptionHandler((t, ex) -&gt; crashedWorkers.incrementAndGet());</span>
+<span class="nc" id="L129">        ShiftLogReader.logsOpened.set(0);</span>
+<span class="nc" id="L130">        ShiftLogReader.logsClosed.set(0);</span>
+<span class="nc" id="L131">        int wrong = 0, crashedRuns = 0, shown = 0;</span>
+<span class="nc bnc" id="L132" title="All 2 branches missed.">        for (int i = 0; i &lt; runs; i++) {</span>
+<span class="nc" id="L133">            int before = crashedWorkers.get();</span>
+<span class="nc" id="L134">            BatchTally job = new BatchTally();</span>
+<span class="nc" id="L135">            long grand = job.tally(threads);</span>
+<span class="nc bnc" id="L136" title="All 2 branches missed.">            boolean crashed = crashedWorkers.get() &gt; before;</span>
+<span class="nc bnc" id="L137" title="All 6 branches missed.">            boolean bad = grand != expGrand || job.heldCases != expScalar || job.warnings.size() != expWarnings;</span>
+<span class="nc bnc" id="L138" title="All 2 branches missed.">            if (crashed) crashedRuns++;</span>
+<span class="nc bnc" id="L139" title="All 2 branches missed.">            if (bad) wrong++;</span>
+<span class="nc bnc" id="L140" title="All 6 branches missed.">            if ((crashed || bad) &amp;&amp; shown++ &lt; 10) {</span>
+<span class="nc" id="L141">                System.out.println(&quot;run &quot; + i + &quot;: grand &quot; + grand + &quot; (expected &quot; + expGrand + &quot;), held cases &quot;</span>
+<span class="nc" id="L142">                        + job.heldCases + &quot; (expected &quot; + expScalar + &quot;), held-run notes &quot; + job.warnings.size()</span>
+<span class="nc bnc" id="L143" title="All 2 branches missed.">                        + &quot; (expected &quot; + expWarnings + &quot;)&quot; + (crashed ? &quot;, a worker thread crashed&quot; : &quot;&quot;));</span>
+            }
+        }
+<span class="nc" id="L146">        System.out.println(&quot;--- &quot; + runs + &quot; runs on &quot; + threads + &quot; threads: &quot; + wrong + &quot; wrong, &quot;</span>
+                + crashedRuns + &quot; with a crashed worker, &quot; + (runs - wrong) + &quot; correct&quot;);
+<span class="nc" id="L148">        System.out.println(&quot;--- log readers opened: &quot; + ShiftLogReader.logsOpened.get() + &quot;, closed: &quot; + ShiftLogReader.logsClosed.get());</span>
+<span class="nc" id="L149">    }</span>
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.14.202510111229</span></div></body></html>

@@ -1,0 +1,510 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta http-equiv="Content-Type" content="text/html;charset=UTF-8">
+    <link rel="stylesheet" type="text/css" href="../style.css">
+</head>
+<body>
+
+
+<h1>ProductionTally.java</h1>
+
+<table class="src">
+
+
+
+<tr>
+<td class='na'>
+<a name='org.pitest.mutationtest.report.html.SourceFile@70ccb3bf_1'/>
+1
+</td>
+<td class=''>
+<span class='pop'>
+<a href='#grouporg.pitest.mutationtest.report.html.SourceFile@70ccb3bf_1'></a>
+<span>
+</span>
+</span>
+</td>
+<td class=''><pre><span  class=''>package com.amalitech.cannery.run;</span></pre></td></tr>
+
+
+<tr>
+<td class='na'>
+<a name='org.pitest.mutationtest.report.html.SourceFile@70ccb3bf_2'/>
+2
+</td>
+<td class=''>
+<span class='pop'>
+<a href='#grouporg.pitest.mutationtest.report.html.SourceFile@70ccb3bf_2'></a>
+<span>
+</span>
+</span>
+</td>
+<td class=''><pre><span  class=''></span></pre></td></tr>
+
+
+<tr>
+<td class='na'>
+<a name='org.pitest.mutationtest.report.html.SourceFile@70ccb3bf_3'/>
+3
+</td>
+<td class=''>
+<span class='pop'>
+<a href='#grouporg.pitest.mutationtest.report.html.SourceFile@70ccb3bf_3'></a>
+<span>
+</span>
+</span>
+</td>
+<td class=''><pre><span  class=''>import java.util.HashMap;</span></pre></td></tr>
+
+
+<tr>
+<td class='na'>
+<a name='org.pitest.mutationtest.report.html.SourceFile@70ccb3bf_4'/>
+4
+</td>
+<td class=''>
+<span class='pop'>
+<a href='#grouporg.pitest.mutationtest.report.html.SourceFile@70ccb3bf_4'></a>
+<span>
+</span>
+</span>
+</td>
+<td class=''><pre><span  class=''>import java.util.HashSet;</span></pre></td></tr>
+
+
+<tr>
+<td class='na'>
+<a name='org.pitest.mutationtest.report.html.SourceFile@70ccb3bf_5'/>
+5
+</td>
+<td class=''>
+<span class='pop'>
+<a href='#grouporg.pitest.mutationtest.report.html.SourceFile@70ccb3bf_5'></a>
+<span>
+</span>
+</span>
+</td>
+<td class=''><pre><span  class=''>import java.util.Map;</span></pre></td></tr>
+
+
+<tr>
+<td class='na'>
+<a name='org.pitest.mutationtest.report.html.SourceFile@70ccb3bf_6'/>
+6
+</td>
+<td class=''>
+<span class='pop'>
+<a href='#grouporg.pitest.mutationtest.report.html.SourceFile@70ccb3bf_6'></a>
+<span>
+</span>
+</span>
+</td>
+<td class=''><pre><span  class=''>import java.util.Set;</span></pre></td></tr>
+
+
+<tr>
+<td class='na'>
+<a name='org.pitest.mutationtest.report.html.SourceFile@70ccb3bf_7'/>
+7
+</td>
+<td class=''>
+<span class='pop'>
+<a href='#grouporg.pitest.mutationtest.report.html.SourceFile@70ccb3bf_7'></a>
+<span>
+</span>
+</span>
+</td>
+<td class=''><pre><span  class=''></span></pre></td></tr>
+
+
+<tr>
+<td class='na'>
+<a name='org.pitest.mutationtest.report.html.SourceFile@70ccb3bf_8'/>
+8
+</td>
+<td class=''>
+<span class='pop'>
+<a href='#grouporg.pitest.mutationtest.report.html.SourceFile@70ccb3bf_8'></a>
+<span>
+</span>
+</span>
+</td>
+<td class=''><pre><span  class=''>/** The cases counted from one shift log, or from a whole night of them. */</span></pre></td></tr>
+
+
+<tr>
+<td class='covered'>
+<a name='org.pitest.mutationtest.report.html.SourceFile@70ccb3bf_9'/>
+9
+</td>
+<td class=''>
+<span class='pop'>
+<a href='#grouporg.pitest.mutationtest.report.html.SourceFile@70ccb3bf_9'></a>
+<span>
+</span>
+</span>
+</td>
+<td class='covered'><pre><span  class=''>public record ProductionTally(Map&#60;String, Long&#62; shippableCasesByProductionLine, long heldCases,</span></pre></td></tr>
+
+
+<tr>
+<td class='na'>
+<a name='org.pitest.mutationtest.report.html.SourceFile@70ccb3bf_10'/>
+10
+</td>
+<td class=''>
+<span class='pop'>
+<a href='#grouporg.pitest.mutationtest.report.html.SourceFile@70ccb3bf_10'></a>
+<span>
+</span>
+</span>
+</td>
+<td class=''><pre><span  class=''>        Set&#60;String&#62; heldRunNotes) {</span></pre></td></tr>
+
+
+<tr>
+<td class='na'>
+<a name='org.pitest.mutationtest.report.html.SourceFile@70ccb3bf_11'/>
+11
+</td>
+<td class=''>
+<span class='pop'>
+<a href='#grouporg.pitest.mutationtest.report.html.SourceFile@70ccb3bf_11'></a>
+<span>
+</span>
+</span>
+</td>
+<td class=''><pre><span  class=''></span></pre></td></tr>
+
+
+<tr>
+<td class='covered'>
+<a name='org.pitest.mutationtest.report.html.SourceFile@70ccb3bf_12'/>
+12
+</td>
+<td class=''>
+<span class='pop'>
+<a href='#grouporg.pitest.mutationtest.report.html.SourceFile@70ccb3bf_12'></a>
+<span>
+</span>
+</span>
+</td>
+<td class='covered'><pre><span  class=''>    public static final ProductionTally EMPTY_TALLY = new ProductionTally(Map.of(), 0, Set.of());</span></pre></td></tr>
+
+
+<tr>
+<td class='na'>
+<a name='org.pitest.mutationtest.report.html.SourceFile@70ccb3bf_13'/>
+13
+</td>
+<td class=''>
+<span class='pop'>
+<a href='#grouporg.pitest.mutationtest.report.html.SourceFile@70ccb3bf_13'></a>
+<span>
+</span>
+</span>
+</td>
+<td class=''><pre><span  class=''></span></pre></td></tr>
+
+
+<tr>
+<td class='covered'>
+<a name='org.pitest.mutationtest.report.html.SourceFile@70ccb3bf_14'/>
+14
+</td>
+<td class=''>
+<span class='pop'>
+<a href='#grouporg.pitest.mutationtest.report.html.SourceFile@70ccb3bf_14'></a>
+<span>
+</span>
+</span>
+</td>
+<td class='covered'><pre><span  class=''>    public ProductionTally {</span></pre></td></tr>
+
+
+<tr>
+<td class='covered'>
+<a name='org.pitest.mutationtest.report.html.SourceFile@70ccb3bf_15'/>
+15
+</td>
+<td class=''>
+<span class='pop'>
+<a href='#grouporg.pitest.mutationtest.report.html.SourceFile@70ccb3bf_15'></a>
+<span>
+</span>
+</span>
+</td>
+<td class='covered'><pre><span  class=''>        shippableCasesByProductionLine = Map.copyOf(shippableCasesByProductionLine);</span></pre></td></tr>
+
+
+<tr>
+<td class='covered'>
+<a name='org.pitest.mutationtest.report.html.SourceFile@70ccb3bf_16'/>
+16
+</td>
+<td class=''>
+<span class='pop'>
+<a href='#grouporg.pitest.mutationtest.report.html.SourceFile@70ccb3bf_16'></a>
+<span>
+</span>
+</span>
+</td>
+<td class='covered'><pre><span  class=''>        heldRunNotes = Set.copyOf(heldRunNotes);</span></pre></td></tr>
+
+
+<tr>
+<td class='covered'>
+<a name='org.pitest.mutationtest.report.html.SourceFile@70ccb3bf_17'/>
+17
+</td>
+<td class=''>
+<span class='pop'>
+<a href='#grouporg.pitest.mutationtest.report.html.SourceFile@70ccb3bf_17'></a>
+<span>
+</span>
+</span>
+</td>
+<td class='covered'><pre><span  class=''>    }</span></pre></td></tr>
+
+
+<tr>
+<td class='na'>
+<a name='org.pitest.mutationtest.report.html.SourceFile@70ccb3bf_18'/>
+18
+</td>
+<td class=''>
+<span class='pop'>
+<a href='#grouporg.pitest.mutationtest.report.html.SourceFile@70ccb3bf_18'></a>
+<span>
+</span>
+</span>
+</td>
+<td class=''><pre><span  class=''></span></pre></td></tr>
+
+
+<tr>
+<td class='na'>
+<a name='org.pitest.mutationtest.report.html.SourceFile@70ccb3bf_19'/>
+19
+</td>
+<td class=''>
+<span class='pop'>
+<a href='#grouporg.pitest.mutationtest.report.html.SourceFile@70ccb3bf_19'></a>
+<span>
+</span>
+</span>
+</td>
+<td class=''><pre><span  class=''>    public ProductionTally addTally(ProductionTally other) {</span></pre></td></tr>
+
+
+<tr>
+<td class='covered'>
+<a name='org.pitest.mutationtest.report.html.SourceFile@70ccb3bf_20'/>
+20
+</td>
+<td class=''>
+<span class='pop'>
+<a href='#grouporg.pitest.mutationtest.report.html.SourceFile@70ccb3bf_20'></a>
+<span>
+</span>
+</span>
+</td>
+<td class='covered'><pre><span  class=''>        Map&#60;String, Long&#62; mergedCases = new HashMap&#60;&#62;(shippableCasesByProductionLine);</span></pre></td></tr>
+
+
+<tr>
+<td class='covered'>
+<a name='org.pitest.mutationtest.report.html.SourceFile@70ccb3bf_21'/>
+21
+</td>
+<td class='killed'>
+<span class='pop'>
+<a href='#grouporg.pitest.mutationtest.report.html.SourceFile@70ccb3bf_21'>1</a>
+<span>
+
+1. addTally : removed call to java/util/Map::forEach &rarr; KILLED<br/>
+
+</span>
+</span>
+</td>
+<td class='covered'><pre><span  class='killed'>        other.shippableCasesByProductionLine.forEach((productionLine, cases) -&#62;</span></pre></td></tr>
+
+
+<tr>
+<td class='covered'>
+<a name='org.pitest.mutationtest.report.html.SourceFile@70ccb3bf_22'/>
+22
+</td>
+<td class=''>
+<span class='pop'>
+<a href='#grouporg.pitest.mutationtest.report.html.SourceFile@70ccb3bf_22'></a>
+<span>
+</span>
+</span>
+</td>
+<td class='covered'><pre><span  class=''>                mergedCases.merge(productionLine, cases, Math::addExact));</span></pre></td></tr>
+
+
+<tr>
+<td class='covered'>
+<a name='org.pitest.mutationtest.report.html.SourceFile@70ccb3bf_23'/>
+23
+</td>
+<td class=''>
+<span class='pop'>
+<a href='#grouporg.pitest.mutationtest.report.html.SourceFile@70ccb3bf_23'></a>
+<span>
+</span>
+</span>
+</td>
+<td class='covered'><pre><span  class=''>        Set&#60;String&#62; mergedNotes = new HashSet&#60;&#62;(heldRunNotes);</span></pre></td></tr>
+
+
+<tr>
+<td class='covered'>
+<a name='org.pitest.mutationtest.report.html.SourceFile@70ccb3bf_24'/>
+24
+</td>
+<td class=''>
+<span class='pop'>
+<a href='#grouporg.pitest.mutationtest.report.html.SourceFile@70ccb3bf_24'></a>
+<span>
+</span>
+</span>
+</td>
+<td class='covered'><pre><span  class=''>        mergedNotes.addAll(other.heldRunNotes);</span></pre></td></tr>
+
+
+<tr>
+<td class='covered'>
+<a name='org.pitest.mutationtest.report.html.SourceFile@70ccb3bf_25'/>
+25
+</td>
+<td class='killed'>
+<span class='pop'>
+<a href='#grouporg.pitest.mutationtest.report.html.SourceFile@70ccb3bf_25'>1</a>
+<span>
+
+1. addTally : replaced return value with null for com/amalitech/cannery/run/ProductionTally::addTally &rarr; KILLED<br/>
+
+</span>
+</span>
+</td>
+<td class='covered'><pre><span  class='killed'>        return new ProductionTally(mergedCases, Math.addExact(heldCases, other.heldCases),</span></pre></td></tr>
+
+
+<tr>
+<td class='na'>
+<a name='org.pitest.mutationtest.report.html.SourceFile@70ccb3bf_26'/>
+26
+</td>
+<td class=''>
+<span class='pop'>
+<a href='#grouporg.pitest.mutationtest.report.html.SourceFile@70ccb3bf_26'></a>
+<span>
+</span>
+</span>
+</td>
+<td class=''><pre><span  class=''>                mergedNotes);</span></pre></td></tr>
+
+
+<tr>
+<td class='na'>
+<a name='org.pitest.mutationtest.report.html.SourceFile@70ccb3bf_27'/>
+27
+</td>
+<td class=''>
+<span class='pop'>
+<a href='#grouporg.pitest.mutationtest.report.html.SourceFile@70ccb3bf_27'></a>
+<span>
+</span>
+</span>
+</td>
+<td class=''><pre><span  class=''>    }</span></pre></td></tr>
+
+
+<tr>
+<td class='na'>
+<a name='org.pitest.mutationtest.report.html.SourceFile@70ccb3bf_28'/>
+28
+</td>
+<td class=''>
+<span class='pop'>
+<a href='#grouporg.pitest.mutationtest.report.html.SourceFile@70ccb3bf_28'></a>
+<span>
+</span>
+</span>
+</td>
+<td class=''><pre><span  class=''>}</span></pre></td></tr>
+
+
+
+<tr><td></td><td></td><td><h2>Mutations</h2></td></tr>
+
+
+<tr>
+<td><a href='#org.pitest.mutationtest.report.html.SourceFile@70ccb3bf_21'>21</a></td> 
+<td></td>
+<td>
+
+<a name='grouporg.pitest.mutationtest.report.html.SourceFile@70ccb3bf_21'/> 
+
+<p class='KILLED'><span class='pop'>1.<span><b>1</b><br/><b>Location : </b>addTally<br/><b>Killed by : </b>com.amalitech.cannery.run.ProductionTallyTest.[engine:junit-jupiter]/[class:com.amalitech.cannery.run.ProductionTallyTest]/[method:addTallyRefusesShippableCasesTooLargeToAdd()]</span></span> removed call to java/util/Map::forEach &rarr; KILLED</span>
+</div> 
+</td>
+</tr>
+
+<tr>
+<td><a href='#org.pitest.mutationtest.report.html.SourceFile@70ccb3bf_25'>25</a></td> 
+<td></td>
+<td>
+
+<a name='grouporg.pitest.mutationtest.report.html.SourceFile@70ccb3bf_25'/> 
+
+<p class='KILLED'><span class='pop'>1.<span><b>1</b><br/><b>Location : </b>addTally<br/><b>Killed by : </b>com.amalitech.cannery.run.ProductionTallyTest.[engine:junit-jupiter]/[class:com.amalitech.cannery.run.ProductionTallyTest]/[method:addTallyAddsHeldCases()]</span></span> replaced return value with null for com/amalitech/cannery/run/ProductionTally::addTally &rarr; KILLED</span>
+</div> 
+</td>
+</tr>
+
+</table>
+
+
+<h2>Active mutators</h2>
+<ul>
+
+<li class='mutator'>CONDITIONALS_BOUNDARY</li>
+
+<li class='mutator'>EMPTY_RETURNS</li>
+
+<li class='mutator'>FALSE_RETURNS</li>
+
+<li class='mutator'>INCREMENTS</li>
+
+<li class='mutator'>INVERT_NEGS</li>
+
+<li class='mutator'>MATH</li>
+
+<li class='mutator'>NEGATE_CONDITIONALS</li>
+
+<li class='mutator'>NULL_RETURNS</li>
+
+<li class='mutator'>PRIMITIVE_RETURNS</li>
+
+<li class='mutator'>TRUE_RETURNS</li>
+
+<li class='mutator'>VOID_METHOD_CALLS</li>
+
+</ul>
+
+<h2>Tests examined</h2>
+<ul>
+<li>com.amalitech.cannery.run.ProductionTallyTest.[engine:junit-jupiter]/[class:com.amalitech.cannery.run.ProductionTallyTest]/[method:addTallyAddsHeldCases()] (1 ms)</li><li>com.amalitech.cannery.run.ProductionTallyTest.[engine:junit-jupiter]/[class:com.amalitech.cannery.run.ProductionTallyTest]/[method:addTallyRefusesShippableCasesTooLargeToAdd()] (1 ms)</li><li>com.amalitech.cannery.run.ProductionTallyTest.[engine:junit-jupiter]/[class:com.amalitech.cannery.run.ProductionTallyTest]/[method:addTallyKeepsAProductionLineFoundInOnlyOneTally()] (1 ms)</li><li>com.amalitech.cannery.run.ProductionTallyTest.[engine:junit-jupiter]/[class:com.amalitech.cannery.run.ProductionTallyTest]/[method:addTallySumsCasesForTheSameProductionLine()] (1 ms)</li><li>com.amalitech.cannery.run.ProductionTallyTest.[engine:junit-jupiter]/[class:com.amalitech.cannery.run.ProductionTallyTest]/[method:addTallyRefusesHeldCasesTooLargeToAdd()] (3 ms)</li><li>com.amalitech.cannery.run.ProductionTallyTest.[engine:junit-jupiter]/[class:com.amalitech.cannery.run.ProductionTallyTest]/[method:addTallyLeavesTheOriginalTallyUnchanged()] (14 ms)</li><li>com.amalitech.cannery.run.ProductionTallyTest.[engine:junit-jupiter]/[class:com.amalitech.cannery.run.ProductionTallyTest]/[method:addTallyKeepsOneCopyOfARepeatedNote()] (27 ms)</li><li>com.amalitech.cannery.tally.ShiftLogReaderTest.[engine:junit-jupiter]/[class:com.amalitech.cannery.tally.ShiftLogReaderTest]/[method:acceptsOneCaseAsTheSmallestValidCount()] (7 ms)</li><li>com.amalitech.cannery.tally.ShiftLogReaderTest.[engine:junit-jupiter]/[class:com.amalitech.cannery.tally.ShiftLogReaderTest]/[method:readsStandardAndHeldRunsIntoOneTally()] (7 ms)</li><li>com.amalitech.cannery.tally.ShiftLogReaderTest.[engine:junit-jupiter]/[class:com.amalitech.cannery.tally.ShiftLogReaderTest]/[method:closesTheLogAfterReadingIt()] (8 ms)</li><li>com.amalitech.cannery.tally.ShiftLogReaderTest.[engine:junit-jupiter]/[class:com.amalitech.cannery.tally.ShiftLogReaderTest]/[method:refusesALineWithAMissingColumn()] (10 ms)</li><li>com.amalitech.cannery.tally.NightlyTallyTest.[engine:junit-jupiter]/[class:com.amalitech.cannery.tally.NightlyTallyTest]/[method:failsNamingTheLogThatHasABadLine()] (13 ms)</li><li>com.amalitech.cannery.tally.NightlyTallyTest.[engine:junit-jupiter]/[class:com.amalitech.cannery.tally.NightlyTallyTest]/[test-template:matchesTheExpectedAnswerForTheSampleNightOnSixteenThreads()]/[test-template-invocation:#19] (50 ms)</li><li>com.amalitech.cannery.tally.NightlyTallyTest.[engine:junit-jupiter]/[class:com.amalitech.cannery.tally.NightlyTallyTest]/[test-template:matchesTheExpectedAnswerForTheSampleNightOnSixteenThreads()]/[test-template-invocation:#17] (52 ms)</li><li>com.amalitech.cannery.tally.NightlyTallyTest.[engine:junit-jupiter]/[class:com.amalitech.cannery.tally.NightlyTallyTest]/[test-template:matchesTheExpectedAnswerForTheSampleNightOnSixteenThreads()]/[test-template-invocation:#20] (52 ms)</li><li>com.amalitech.cannery.tally.NightlyTallyTest.[engine:junit-jupiter]/[class:com.amalitech.cannery.tally.NightlyTallyTest]/[test-template:matchesTheExpectedAnswerForTheSampleNightOnSixteenThreads()]/[test-template-invocation:#16] (53 ms)</li><li>com.amalitech.cannery.tally.NightlyTallyTest.[engine:junit-jupiter]/[class:com.amalitech.cannery.tally.NightlyTallyTest]/[test-template:matchesTheExpectedAnswerForTheSampleNightOnSixteenThreads()]/[test-template-invocation:#18] (53 ms)</li><li>com.amalitech.cannery.tally.NightlyTallyTest.[engine:junit-jupiter]/[class:com.amalitech.cannery.tally.NightlyTallyTest]/[test-template:matchesTheExpectedAnswerForTheSampleNightOnSixteenThreads()]/[test-template-invocation:#5] (55 ms)</li><li>com.amalitech.cannery.tally.NightlyTallyTest.[engine:junit-jupiter]/[class:com.amalitech.cannery.tally.NightlyTallyTest]/[test-template:matchesTheExpectedAnswerForTheSampleNightOnSixteenThreads()]/[test-template-invocation:#7] (59 ms)</li><li>com.amalitech.cannery.tally.NightlyTallyTest.[engine:junit-jupiter]/[class:com.amalitech.cannery.tally.NightlyTallyTest]/[test-template:matchesTheExpectedAnswerForTheSampleNightOnSixteenThreads()]/[test-template-invocation:#12] (62 ms)</li><li>com.amalitech.cannery.tally.NightlyTallyTest.[engine:junit-jupiter]/[class:com.amalitech.cannery.tally.NightlyTallyTest]/[test-template:matchesTheExpectedAnswerForTheSampleNightOnSixteenThreads()]/[test-template-invocation:#8] (70 ms)</li><li>com.amalitech.cannery.tally.NightlyTallyTest.[engine:junit-jupiter]/[class:com.amalitech.cannery.tally.NightlyTallyTest]/[test-template:matchesTheExpectedAnswerForTheSampleNightOnSixteenThreads()]/[test-template-invocation:#13] (70 ms)</li><li>com.amalitech.cannery.tally.NightlyTallyTest.[engine:junit-jupiter]/[class:com.amalitech.cannery.tally.NightlyTallyTest]/[test-template:matchesTheExpectedAnswerForTheSampleNightOnSixteenThreads()]/[test-template-invocation:#15] (70 ms)</li><li>com.amalitech.cannery.tally.NightlyTallyTest.[engine:junit-jupiter]/[class:com.amalitech.cannery.tally.NightlyTallyTest]/[test-template:matchesTheExpectedAnswerForTheSampleNightOnSixteenThreads()]/[test-template-invocation:#14] (71 ms)</li><li>com.amalitech.cannery.tally.NightlyTallyTest.[engine:junit-jupiter]/[class:com.amalitech.cannery.tally.NightlyTallyTest]/[test-template:matchesTheExpectedAnswerForTheSampleNightOnSixteenThreads()]/[test-template-invocation:#11] (73 ms)</li><li>com.amalitech.cannery.tally.NightlyTallyTest.[engine:junit-jupiter]/[class:com.amalitech.cannery.tally.NightlyTallyTest]/[test-template:matchesTheExpectedAnswerForTheSampleNightOnSixteenThreads()]/[test-template-invocation:#6] (75 ms)</li><li>com.amalitech.cannery.tally.NightlyTallyTest.[engine:junit-jupiter]/[class:com.amalitech.cannery.tally.NightlyTallyTest]/[test-template:matchesTheExpectedAnswerForTheSampleNightOnSixteenThreads()]/[test-template-invocation:#10] (82 ms)</li><li>com.amalitech.cannery.tally.NightlyTallyTest.[engine:junit-jupiter]/[class:com.amalitech.cannery.tally.NightlyTallyTest]/[test-template:matchesTheExpectedAnswerForTheSampleNightOnSixteenThreads()]/[test-template-invocation:#9] (96 ms)</li><li>com.amalitech.cannery.tally.NightlyTallyTest.[engine:junit-jupiter]/[class:com.amalitech.cannery.tally.NightlyTallyTest]/[method:failsWhenTotalsAcrossLogsAreTooLargeToAdd()] (112 ms)</li><li>com.amalitech.cannery.tally.NightlyTallyTest.[engine:junit-jupiter]/[class:com.amalitech.cannery.tally.NightlyTallyTest]/[test-template:matchesTheExpectedAnswerForTheSampleNightOnSixteenThreads()]/[test-template-invocation:#4] (115 ms)</li><li>com.amalitech.cannery.tally.NightlyTallyTest.[engine:junit-jupiter]/[class:com.amalitech.cannery.tally.NightlyTallyTest]/[test-template:matchesTheExpectedAnswerForTheSampleNightOnSixteenThreads()]/[test-template-invocation:#3] (121 ms)</li><li>com.amalitech.cannery.tally.NightlyTallyTest.[engine:junit-jupiter]/[class:com.amalitech.cannery.tally.NightlyTallyTest]/[test-template:matchesTheExpectedAnswerForTheSampleNightOnSixteenThreads()]/[test-template-invocation:#2] (138 ms)</li><li>com.amalitech.cannery.tally.NightlyTallyTest.[engine:junit-jupiter]/[class:com.amalitech.cannery.tally.NightlyTallyTest]/[test-template:matchesTheExpectedAnswerForTheSampleNightOnSixteenThreads()]/[test-template-invocation:#1] (177 ms)</li>
+</ul>
+
+<br/>
+
+Report generated by <a href='https://pitest.org'>PIT</a> 1.22.1
+
+</body>
+</html>
