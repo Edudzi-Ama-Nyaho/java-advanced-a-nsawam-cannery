@@ -145,6 +145,7 @@ public class BatchTally {
         }
         System.out.println("--- " + runs + " runs on " + threads + " threads: " + wrong + " wrong, "
                 + crashedRuns + " with a crashed worker, " + (runs - wrong) + " correct");
-        System.out.println("--- log readers opened: " + ShiftLogReader.logsOpened.get() + ", closed: " + ShiftLogReader.logsClosed.get());
+        System.out.println("--- log readers opened: " + ShiftLogReader.logsOpened.get()
+                + ", closed: " + ShiftLogReader.logsClosed.get());
     }
 }
