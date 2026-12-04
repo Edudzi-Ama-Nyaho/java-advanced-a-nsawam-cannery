@@ -71,7 +71,7 @@ The fix applied to each defect ranked in Part 1, and the evidence that it holds.
 | 1 Hidden failures | "Stop hiding failures: an unreadable log stops the run with its name". Each file's result is collected with `Future.get()`; any failure becomes a `TallyFailedException` naming the file and keeping the cause (§6.3); `main` prints it and exits 1. The print-and-skip catch is gone (§6.1, §5.2, §6.2) | `evidence/after-fix-3/unreadable-log-after.txt`: exit 1 naming the file. Before: `evidence/before/run.txt`, crashes then totals then exit 0 |
 | 2 to 5 Shared state | "Stop threads sharing tallies: each file returns its own result" (D1). One change removes all four races, because nothing is shared any more | `evidence/after-fix-2/stress.txt`: 0 wrong, 0 crashed, from 200 wrong |
 | 6 Unclosed readers | "Close every log reader with try-with-resources" (D3) | `evidence/after-fix-1/stress.txt`: 30,000 opened, 30,000 closed, from 0 closed |
-| 7 Unknown run types | "Model run types as a sealed interface so rework cannot be missed" (D4) | `evidence/after-fix-4/rework-log.txt`: a REWORK line stops the run naming the file and line |
+| 7 Unknown run types | "Model run types as a sealed interface so rework cannot be missed" (D4) | `evidence/after-fix-4/rework-log.txt`: a REWORK line stops the run naming the file and line (wording at that commit; the improvement later gave every refusal the "line N: problem: text" form) |
 
 ### Revised assessment of rank 3
 
@@ -96,6 +96,7 @@ Expected answer: 822,257 shippable, 73,815 held, 740 notes.
 | After sealed run types | 0 | 0 | 30,000 / 30,000 |
 | After packages | 0 | 0 | 30,000 / 30,000 |
 | After the improvement | 0 | 0 | 30,000 / 30,000 |
+| After the hygiene fixes (harness split out) | 0 | 0 | 30,000 / 30,000 |
 
 One thread, before and after: 0 wrong of 50 both times, which shows the wrong totals came from
 sharing. Raw output for every row is in `evidence/`, one folder per stage.
@@ -167,10 +168,14 @@ the parser; instead a missing parser case fails loudly on the first REWORK line.
 middle of a night run: it should stop. `main` is the one place that catches it, prints a message
 naming the file and the reason, and exits 1, so a scheduler sees the failure.
 
-**D7. Packages by layer, public only where needed.** `com.amalitech.cannery` holds the entry point,
-`.run` holds what is counted (the sealed interface must have its records in the same package), and
-`.tally` holds how a night is counted (§3, §11.1). Only what another package uses is public;
-`ShiftLogReader.read` and the exception's constructor stay package-private.
+**D7. Packages by layer, public only where needed.** `com.amalitech.cannery` holds the entry point
+(`BatchTally`) and the course's stress harness (`StressTester`), `.run` holds what is counted (the
+sealed interface must have its records in the same package), and `.tally` holds how a night is
+counted (§3, §11.1). Only what another package uses is public; `ShiftLogReader.read` and the
+exception's constructor stay package-private. `stress` and `generate` moved from the starter's
+`BatchTally` into `StressTester` so the entry point only runs the job; their checks are unchanged
+(expected answer, crashed-worker count, readers opened and closed), and the command is still
+`BatchTally stress`.
 
 **D8. The one improvement: the night job validates its input instead of counting bad lines.** Every
 line is checked before it is counted: four columns, a production line and run id that are not blank,
@@ -178,21 +183,21 @@ and a case count that is a whole number above zero. A bad line stops the run nam
 line number, for example "line 2: cases must be more than zero"
 (`evidence/improvement/bad-line.txt`). Before, a negative count quietly subtracted cases and a
 broken line crashed a worker with no line number. This matters because the brief's worry is that
-changes "quietly broke the counting"; the night shift is now told exactly which line to fix.
-Totals are also checked as they are added: two valid lines of 9,000,000,000,000,000,000 cases used
-to wrap past the largest `long` and print a negative total with exit 0
+changes "quietly broke the counting"; the night shift is now told exactly which line to fix. Totals
+are also checked as they are added: two valid lines of 9,000,000,000,000,000,000 cases used to wrap
+past the largest `long` and print a negative total with exit 0
 (`evidence/improvement/too-large-before.txt`). `Math.addExact` now refuses the sum, and the run
-stops naming the log (`evidence/improvement/too-large-after.txt`). The 46 JUnit tests are the proof:
+stops naming the log (`evidence/improvement/too-large-after.txt`). The 47 JUnit tests are the proof:
 they check each refusal message exactly, the boundaries (0 refused, 1 accepted; 3 and 5 columns
-refused, 4 accepted), that a refused file is still closed, that the real sample night is exact on 16
-threads 20 times in a row, and that totals too large to add are refused
-(`evidence/improvement/mvn-test.txt`). Planted bugs (allowing zero cases, dropping held cases, not
-closing the file) each turned tests red. JaCoCo shows every instruction and branch of the `run` and
-`tally` packages covered (`evidence/improvement/coverage/index.html`); the coverage report first
-showed one missed branch, a blank run id, which `refusesABlankRunId` now tests. PIT made 21 mutants
-of those packages with its default mutators and the tests killed all 21
-(`evidence/improvement/mutation/index.html`). `BatchTally` shows 0%: it is the entry point and the
-course's stress harness, checked by the stress runs rather than unit tests.
+refused, 4 accepted), that a file is counted as opened and is still closed after a refusal, that the
+real sample night is exact on 16 threads 20 times in a row, and that totals too large to add are
+refused (`evidence/improvement/mvn-test.txt`). Planted bugs (allowing zero cases, dropping held
+cases, not closing the file) each turned tests red. JaCoCo shows every instruction and branch of the
+`run` and `tally` packages covered (`evidence/improvement/coverage/index.html`); the coverage report
+first showed one missed branch, a blank run id, which `refusesABlankRunId` now tests. PIT made 25
+mutants of those packages with its default mutators and the tests killed all 25
+(`evidence/improvement/mutation/index.html`). `BatchTally` and `StressTester` show 0%: they are the
+entry point and the course's stress harness, checked by the stress runs rather than unit tests.
 
 ### Known limits
 
@@ -200,9 +205,15 @@ course's stress harness, checked by the stress runs rather than unit tests.
   not appear in the report until someone adds the line.
 - The parser's switch on the type word has a default branch, because a word from a file can only be
   checked when the program runs; it throws rather than skipping.
-- `stress` and `generate` in `BatchTally` keep the starter's short names, literal numbers (seed,
-  case range, share of held runs, bad runs shown), banner comments and lines over 100 columns. They
-  are the course's measuring tools, so I changed them only where a fix required it.
+- `StressTester`, the course's measuring tool, keeps the starter's short names and literal numbers
+  (seed, case range, share of held runs, bad runs shown). I changed it only where a fix or the
+  100-column rule required it.
+- `NightlyTallyTest` reads the real `data/` folder and `EXPECTED.txt` on purpose: the brief's
+  sample night is the case that must be exact, and `generate` recreates the same files (fixed seed).
+- `InterruptedException` is passed up to `main` rather than caught: nothing in this program
+  interrupts the main thread, so a handler would change no behaviour.
+- A failure prints one line naming the file and the cause rather than a stack trace, because the
+  morning shift reads it; the cause's type and message are kept in that line.
 - There is no business limit on cases per run: the brief gives none, and inventing one could refuse
   real data. The only limit is the largest `long`; a count or total beyond it stops the run with
   exit 1.
