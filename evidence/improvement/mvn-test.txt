@@ -1,0 +1,25 @@
+[INFO] 
+[INFO] -------------------------------------------------------
+[INFO]  T E S T S
+[INFO] -------------------------------------------------------
+[INFO] Running com.amalitech.cannery.run.ProductionTallyTest
+[INFO] Tests run: 5, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.301 s -- in com.amalitech.cannery.run.ProductionTallyTest
+[INFO] Running com.amalitech.cannery.run.QualityHoldRunTest
+[INFO] Tests run: 1, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.043 s -- in com.amalitech.cannery.run.QualityHoldRunTest
+[INFO] Running com.amalitech.cannery.run.StandardRunTest
+[INFO] Tests run: 1, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.027 s -- in com.amalitech.cannery.run.StandardRunTest
+[INFO] Running com.amalitech.cannery.tally.NightlyTallyTest
+[INFO] Tests run: 23, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 4.109 s -- in com.amalitech.cannery.tally.NightlyTallyTest
+[INFO] Running com.amalitech.cannery.tally.ShiftLogReaderTest
+[INFO] Tests run: 12, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.389 s -- in com.amalitech.cannery.tally.ShiftLogReaderTest
+[INFO] 
+[INFO] Results:
+[INFO] 
+[INFO] Tests run: 42, Failures: 0, Errors: 0, Skipped: 0
+[INFO] 
+[INFO] ------------------------------------------------------------------------
+[INFO] BUILD SUCCESS
+[INFO] ------------------------------------------------------------------------
+[INFO] Total time:  15.321 s
+[INFO] Finished at: 2026-12-04T11:42:55Z
+[INFO] ------------------------------------------------------------------------
